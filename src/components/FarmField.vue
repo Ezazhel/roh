@@ -1,57 +1,35 @@
 <script setup lang="ts">
-import { registerSystem } from '@/core/gameLoop';
-import type { GameSystem } from '@/types/gameSystem';
-import { onMounted, ref } from 'vue';
+import { PLANTABLE } from '@/core/data/seed';
+import { registerSystem, unregisterSystem } from '@/core/gameLoop';
+import { farmFieldSystem } from '@/systems/FarmField';
+import { onMounted, onUnmounted, ref } from 'vue';
+import { usePeasant } from '@/stores/peasant';
 
-const CROPS: {name:string, icon:string}[] = [
-    {
-        name: 'Wheat',
-        icon: '🌾',
-    },
-    {
-        name: 'Water',
-        icon: '🌊',
-    },
-]
-const GRID_SIZE = 3;
-
-const grid = ref<Array<Array<string>>>(Array.from({ length: GRID_SIZE }, () => Array.from({ length: GRID_SIZE }, () => '')));
-const selectedCrop = ref<string | null>(null)
-    const wheat = ref(0);
-    const plantCrop = (row:number, cell:number) => {
-    const gridValue = grid.value;
-    if(!gridValue[row] || selectedCrop.value == null){
-        return;
-    }
-    if(gridValue[row][cell] !== '') {
-        return;
-    }
-    gridValue[row][cell] = selectedCrop.value;
-}
-
-const farmFieldSystem: GameSystem = {
-    update: (deltaTime: number) => {
-        wheat.value += deltaTime;
-    }
-}
+const peasant = usePeasant();
 
 onMounted(() => {
     registerSystem(farmFieldSystem);
 })
+onUnmounted(() => {
+    unregisterSystem(farmFieldSystem);
+})
+
 </script>
 
 <template>
-    {{ selectedCrop }} {{ wheat }}
+    {{ peasant.selectedPlantable }} {{ peasant.grid }}
     <div className="flex gap-4 mb-4">
-        <button v-for="cropType in CROPS" :key="cropType.name" class="bg-blue-500 text-white px-4 py-2 rounded-sm" @click="selectedCrop = cropType.name">
+        <button v-for="cropType in PLANTABLE" :key="cropType.name" class="bg-blue-500 text-white px-4 py-2 rounded-sm" @click="peasant.selectPlantable(cropType)">
             {{ cropType.icon }} {{ cropType.name }}
         </button>
     </div>
     <div class="w-fit space-y-2">
-        <ul v-for="(row, rowIndex) in grid" :key="rowIndex" class="flex flex-wrap gap-2 list-none">
-            <li v-for="(cell, cellIndex) in row" :key="cellIndex" class="border border-gray-900 w-32 h-32 flex flex-col items-center justify-center rounded-sm" @click="plantCrop(rowIndex, cellIndex)">
-                {{  cell }}
+        <section class="grid gap-2" role="grid"
+        :style="{gridTemplateColumns: `repeat(${peasant.gridSize}, 256px)`, gridTemplateRows: `repeat(${peasant.gridSize}, 256px)`}"
+        aria-labelledby="Farm field">
+            <li v-for="(cell, cellIndex) in peasant.grid" :key="cellIndex" class="border border-gray-900 flex flex-col items-center justify-center rounded-sm" @click="peasant.plant(cellIndex)">
+                {{  cell?.seedId }}
             </li>
-        </ul>
+        </section>
     </div>
 </template>
