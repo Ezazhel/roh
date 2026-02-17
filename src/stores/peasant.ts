@@ -15,7 +15,7 @@ interface State {
 }
 
 
-export const usePeasant = defineStore('peasant', {
+export const usePeasantStore = defineStore('peasant', {
     state: (): State => ({ 
             selectedPlantable:null,
             gridSize: 3,

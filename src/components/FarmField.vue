@@ -3,11 +3,11 @@ import { PLANTABLE } from '@/core/data/seed';
 import { registerSystem, unregisterSystem } from '@/core/gameLoop';
 import { farmFieldSystem } from '@/systems/FarmField';
 import { onMounted, onUnmounted, ref } from 'vue';
-import { usePeasant } from '@/stores/peasant';
+import { usePeasantStore } from '@/stores/peasant';
 import { toRowCol } from '@/utils/grid';
 import { useGameState } from '@/stores/gameState';
 
-const peasant = usePeasant();
+const peasant = usePeasantStore();
 const gameState = useGameState();
 const handleClick = (cellIndex: number) => {
     const cell = peasant.grid[cellIndex];

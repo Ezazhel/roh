@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { PLANTABLE } from '@/core/data/seed';
-import { usePeasant } from '@/stores/peasant';
+import { usePeasantStore } from '@/stores/peasant';
 import { useGameState } from '@/stores/gameState';
 
-const peasant = usePeasant();
+const peasant = usePeasantStore();
 const gameState = useGameState();
 </script>
 
