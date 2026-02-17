@@ -26,7 +26,7 @@ export function stopGameLoop() {
 
 function update(current_time: number) {
     if(last_time === 0) last_time = current_time;
-    const deltaTime = current_time - last_time;
+    const deltaTime = (current_time - last_time) / 1000; //convert to seconds
     total_time += deltaTime;
     last_time = current_time;
 
