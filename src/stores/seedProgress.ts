@@ -25,6 +25,23 @@ export const useSeedProgressStore = defineStore('seedProgress', {
             const progress = this.progress.get(seedId);
             if(!progress) return;
             progress.totalExp++;
+            if(this.checkLevelUp(seedId)) {
+                this.levelUp(seedId);
+                return;
+            }
+            this.progress.set(seedId, progress);
+        },
+        checkLevelUp(seedId:string) {
+            const seed = PLANTABLE.find((seed) => seed.id === seedId);
+            const seedProgress = this.progress.get(seedId);
+            if(!seed || !seedProgress) return;
+            return seedProgress.totalExp >= seed.levelUp(seedProgress.level);
+        },
+        levelUp(seedId:string) {
+            const progress = this.progress.get(seedId);
+            if(!progress) return;
+            progress.level++;
+            progress.totalExp = 0;
             this.progress.set(seedId, progress);
         },
     },

@@ -35,8 +35,11 @@ onUnmounted(() => {
         aria-labelledby="Farm field">
             <div v-for="(cell, cellIndex) in peasant.grid" :key="cellIndex" class="border border-gray-900 flex flex-col items-center justify-center rounded-sm" @click="handleClick(cellIndex)">
                 <div class="text-sm">{{  cell?.seedId }}</div>
-                <div class="w-full h-8 rounded-sm overflow-hidden">
+                <div v-if="!cell?.grown" class="w-1/2 h-4 rounded-sm overflow-hidden border border-gray-300">
                     <div class="bg-green-500 h-8 w-0 transition-width ease-in-out" :style="{width: `${cell?.grown ? 100 : (cell?.progress || 0) * 100}%`}"></div>
+                </div>
+                <div v-else class="px-4 py-2 min-h-8 rounded-sm overflow-hidden text-orange-500 font-bold bg-amber-300 border border-amber-500">
+                    <span class="text-xs inline-block">Harvest</span>
                 </div>
             </div>
         </section>
