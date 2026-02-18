@@ -1,6 +1,8 @@
-import type { Seed } from "@/core/data/seed";
+import { PLANTABLE, type Seed } from "@/core/data/seed";
 import { createGrid, toIndex, toRowCol } from "@/utils/grid";
 import { defineStore } from "pinia";
+import { useSeedProgressStore } from "./seedProgress";
+import { useGameState } from "./gameState";
 
 interface Cell {
     seedId?: string,
@@ -31,15 +33,27 @@ export const usePeasantStore = defineStore('peasant', {
         },
         harvest(row: number, column: number): void {
             const index = toIndex(this.gridSize, row, column);
+            const cell = this.grid[index];
+            const gameState = useGameState();
+            const seedProgress = useSeedProgressStore();
+            
+            const seed = PLANTABLE.find((seed) => seed.id === cell?.seedId);
+            if(!seed) return;
+            gameState.seeds += seed.harvestYield;
+            seedProgress.incrementProgress(seed.id);
             this.grid[index] = null;
         },
         plant(index: number): void {
+            const gameState = useGameState();
             if(!this.selectedPlantable) return;
+            if(gameState.seeds < this.selectedPlantable.cost) return;
             if(this.grid[index]?.grown) {
                 const [row, column] = toRowCol(this.gridSize, index);
                 this.harvest(row, column);
             };
             this.grid[index] = { seedId: this.selectedPlantable.id, progress: 0, grown: false };
+            gameState.seeds -= this.selectedPlantable.cost;
+
         }
     }
 })

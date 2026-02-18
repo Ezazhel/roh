@@ -5,32 +5,27 @@ interface SeedProgress {
     level: number,
     totalExp: number
 }
-
 export const useSeedProgressStore = defineStore('seedProgress', {
     state: () => ({
-        progress: PLANTABLE.reduce<Record<string, SeedProgress>>((acc, seed) => {
-            acc[seed.id] = { level: 1, totalExp: 0 };
-            return acc;
-        }, {})
+            progress: new Map(PLANTABLE.map((seed) => [seed.id, { level: 1, totalExp: 0 }])),
     }),
-
     getters: {
-        getSeedLevel(seedId:string) {
-            return this.progress[seedId]?.level || 1;
+        getSeedLevel(state) {
+            return (seedId: string): number => state.progress.get(seedId)?.level ?? 1;
         },
-        getCurrentExp(seedId:string) {
-            return this.progress[seedId]?.totalExp || 0;
+        getCurrentExp(state) {
+            return (seedId: string): number => state.progress.get(seedId)?.totalExp ?? 0;
         },
-        yieldMultiplier(seedId:string) {
-            return 1 + (this.progress[seedId]?.level || 0) * 0.2;
+        yieldMultiplier(state) {
+            return (seedId: string): number => 1 + (state.progress.get(seedId)?.level ?? 0) * 0.2;
         },
     },
-    
     actions: {
         incrementProgress(seedId:string) {
-            const progress = this.progress[seedId];
+            const progress = this.progress.get(seedId);
             if(!progress) return;
             progress.totalExp++;
+            this.progress.set(seedId, progress);
         },
     },
 });

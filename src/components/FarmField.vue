@@ -5,22 +5,16 @@ import { farmFieldSystem } from '@/systems/FarmField';
 import { onMounted, onUnmounted, ref } from 'vue';
 import { usePeasantStore } from '@/stores/peasant';
 import { toRowCol } from '@/utils/grid';
-import { useGameState } from '@/stores/gameState';
 
 const peasant = usePeasantStore();
-const gameState = useGameState();
 const handleClick = (cellIndex: number) => {
     const cell = peasant.grid[cellIndex];
     if(cell?.grown) {
-        const seed = PLANTABLE.find((seed) => seed.id === cell?.seedId);
         const [row, column] = toRowCol(peasant.gridSize, cellIndex);
         peasant.harvest(row, column);
-        gameState.seeds += seed?.harvestYield || 0;
     }
     if(peasant.selectedPlantable) {
-        if(gameState.seeds < peasant.selectedPlantable?.cost || 0) return;
         peasant.plant(cellIndex);
-        gameState.seeds -= peasant.selectedPlantable?.cost || 0;
     }
     return;
 }
