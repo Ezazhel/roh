@@ -39,7 +39,7 @@ export const usePeasantStore = defineStore('peasant', {
             
             const seed = PLANTABLE.find((seed) => seed.id === cell?.seedId);
             if(!seed) return;
-            gameState.seeds += seed.harvestYield * seedProgress.getSeedLevel(seed.id);
+            gameState.seeds += (seed.harvestYield * (1.2 * seedProgress.getSeedLevel(seed.id)));
             seedProgress.incrementProgress(seed.id);
             this.grid[index] = null;
         },
@@ -48,10 +48,10 @@ export const usePeasantStore = defineStore('peasant', {
             if(!this.selectedPlantable) return;
             if(gameState.seeds < this.selectedPlantable.cost) return; // can't plant if you don't have enough seeds
             const cell = this.grid[index];
-            if(cell == null) return; // can't plant on a cell that is already occupied
-            if(cell.grown) { // if the cell is already grown, harvest it
+            if(cell && !cell?.grown) return; // can't plant on a cell that is not grown
+            else if(cell?.grown) { //harvest the cell if it is grown
                 const [row, column] = toRowCol(this.gridSize, index);
-                this.harvest(row, column);
+                this.harvest(row, column);   
             }
             this.grid[index] = { seedId: this.selectedPlantable.id, progress: 0, grown: false };
             gameState.seeds -= this.selectedPlantable.cost;
