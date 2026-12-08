@@ -1,7 +1,4 @@
 <script setup lang="ts">
-import { registerSystem, unregisterSystem } from '@/core/gameLoop';
-import { farmFieldSystem } from '@/systems/FarmField';
-import { onMounted, onUnmounted, ref } from 'vue';
 import { usePeasantStore } from '@/stores/peasant';
 import { toRowCol } from '@/utils/grid';
 import ProgressBar from './ProgressBar.vue';
@@ -13,17 +10,10 @@ const handleClick = (cellIndex: number) => {
         const [row, column] = toRowCol(peasant.gridSize, cellIndex);
         peasant.harvest(row, column);
     }
-    if(peasant.selectedPlantable) {
+    if(peasant.selectedSeedId) {
         peasant.plant(cellIndex);
     }
-    return;
 }
-onMounted(() => {
-    registerSystem(farmFieldSystem);
-})
-onUnmounted(() => {
-    unregisterSystem(farmFieldSystem);
-})
 
 </script>
 

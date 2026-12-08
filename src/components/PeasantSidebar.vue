@@ -25,8 +25,8 @@ const tabs: ('seeds' | 'upgrade')[] = ['seeds', 'upgrade'];
     <div class="flex flex-col gap-2 p-4 bg-gray-100 flex-1 z-10">
         <div class="border border-gray-900 rounded-sm p-2"><span class="font-bold text-sm">Seed</span> {{ gameState.seeds }}</div>
         <template v-if="activeTab === 'seeds'">
-            <button v-for="cropType in PLANTABLE" :key="cropType.name" class="bg-white-500 px-4 py-2 rounded-sm border border-gray-900 shadow hover:shadow-md transition-shadow duration-300 data-[selected=true]:bg-gray-300" @click="peasant.selectPlantable(cropType)"
-            v-bind:data-selected="peasant.selectedPlantable?.id === cropType.id">
+            <button v-for="cropType in PLANTABLE" :key="cropType.name" class="bg-white-500 px-4 py-2 rounded-sm border border-gray-900 shadow hover:shadow-md transition-shadow duration-300 data-[selected=true]:bg-gray-300" @click="peasant.selectSeed(cropType.id)"
+            v-bind:data-selected="peasant.selectedSeedId === cropType.id">
                 <div class="flex gap-2 justify-between">{{ cropType.icon }} {{ cropType.name }} <span class="text-xs text-gray-500 bg-gray-200 rounded-full px-2 py-1">Lv.{{ seedProgress.getSeedLevel(cropType.id) }}</span></div>
                 <ProgressBar :progress="seedProgress.getCurrentExp(cropType.id) / cropType.levelUp(seedProgress.getSeedLevel(cropType.id))" />
             </button>

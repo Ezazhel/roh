@@ -5,44 +5,37 @@ interface SeedProgress {
     level: number,
     totalExp: number
 }
+
+interface State {
+    progress: Record<string, SeedProgress>,
+}
+
 export const useSeedProgressStore = defineStore('seedProgress', {
-    state: () => ({
-            progress: new Map(PLANTABLE.map((seed) => [seed.id, { level: 1, totalExp: 0 }])),
+    state: (): State => ({
+        progress: Object.fromEntries(PLANTABLE.map((seed) => [seed.id, { level: 1, totalExp: 0 }])),
     }),
     getters: {
         getSeedLevel(state) {
-            return (seedId: string): number => state.progress.get(seedId)?.level ?? 1;
+            return (seedId: string): number => state.progress[seedId]?.level ?? 1;
         },
         getCurrentExp(state) {
-            return (seedId: string): number => state.progress.get(seedId)?.totalExp ?? 0;
+            return (seedId: string): number => state.progress[seedId]?.totalExp ?? 0;
         },
         yieldMultiplier(state) {
-            return (seedId: string): number => 1 + (state.progress.get(seedId)?.level ?? 0) * 0.2;
+            return (seedId: string): number => 1 + (state.progress[seedId]?.level ?? 0) * 0.2;
         },
     },
     actions: {
-        incrementProgress(seedId:string) {
-            const progress = this.progress.get(seedId);
-            if(!progress) return;
-            progress.totalExp++;
-            if(this.checkLevelUp(seedId)) {
-                this.levelUp(seedId);
-                return;
-            }
-            this.progress.set(seedId, progress);
-        },
-        checkLevelUp(seedId:string) {
+        incrementProgress(seedId: string) {
             const seed = PLANTABLE.find((seed) => seed.id === seedId);
-            const seedProgress = this.progress.get(seedId);
-            if(!seed || !seedProgress) return;
-            return seedProgress.totalExp >= seed.levelUp(seedProgress.level);
-        },
-        levelUp(seedId:string) {
-            const progress = this.progress.get(seedId);
-            if(!progress) return;
-            progress.level++;
-            progress.totalExp = 0;
-            this.progress.set(seedId, progress);
+            if (!seed) return;
+            // A seed added after the save was made has no entry yet.
+            const progress = (this.progress[seedId] ??= { level: 1, totalExp: 0 });
+            progress.totalExp++;
+            if (progress.totalExp >= seed.levelUp(progress.level)) {
+                progress.level++;
+                progress.totalExp = 0;
+            }
         },
     },
 });
