@@ -1,12 +1,12 @@
 import type { SeedDef, SeedMilestone } from "@/core/data/seeds";
-import { computeStat } from "@/core/stats";
+import { computeStat, type Modifier } from "@/core/stats";
 
 export interface Mastery {
     level: number;
     exp: number;
 }
 
-/** Active harvest bonus per mastery level. */
+/** Active harvest bonus per mastery level, before milestones. */
 export const MASTERY_YIELD_BONUS = 0.005;
 
 export function newMastery(): Mastery {
@@ -35,18 +35,24 @@ export function nextMilestone(seed: SeedDef, level: number): SeedMilestone | und
     return seed.milestones.find((milestone) => milestone.level > level);
 }
 
-export function yieldMultiplier(level: number): number {
-    return 1 + level * MASTERY_YIELD_BONUS;
+/**
+ * @param level Mastery level of the harvested seed
+ * @param modifiers Farm modifiers (milestones of every seed)
+ */
+export function yieldMultiplier(level: number, modifiers: readonly Modifier[] = []): number {
+    return 1 + level * computeStat(MASTERY_YIELD_BONUS, 'masteryYieldBonus', modifiers);
 }
 
-/** Growth time in seconds, with the milestones reached. */
-export function growthTime(seed: SeedDef, level: number): number {
-    const modifiers = reachedMilestones(seed, level).flatMap((milestone) => milestone.modifiers);
+/** Growth time in seconds. */
+export function growthTime(seed: SeedDef, modifiers: readonly Modifier[] = []): number {
     return computeStat(seed.growthTime, 'growthTime', modifiers);
 }
 
-/** Seeds given by an active harvest: milestones, then the mastery bonus. */
-export function harvestYield(seed: SeedDef, level: number): number {
-    const modifiers = reachedMilestones(seed, level).flatMap((milestone) => milestone.modifiers);
-    return computeStat(seed.harvestYield, 'harvestYield', modifiers) * yieldMultiplier(level);
+/** Seeds given by an active harvest, without the double harvest. */
+export function harvestYield(seed: SeedDef, level: number, modifiers: readonly Modifier[] = []): number {
+    return computeStat(seed.harvestYield, 'harvestYield', modifiers) * yieldMultiplier(level, modifiers);
+}
+
+export function doubleHarvestChance(modifiers: readonly Modifier[] = []): number {
+    return Math.min(computeStat(0, 'doubleHarvestChance', modifiers), 1);
 }

@@ -18,12 +18,13 @@ export const usePeasantStore = defineStore('peasant', {
         selectSeed(seedId: string) {
             this.selectedSeedId = this.selectedSeedId === seedId ? null : seedId;
         },
-        /** A click on a cell: harvest it when grown, then plant the selected seed. */
+        /** A click on a cell: harvest it when grown, plant the selected seed when empty. Never both. */
         useCell(index: number) {
             if (useDynastyStore().activeJob !== 'peasant') return; // a passive farm is frozen
             const wallet = useResourcesStore();
-            if (this.selectedSeedId) plant(this.farm, wallet, index, this.selectedSeedId);
-            else harvest(this.farm, wallet, index);
+            const cell = this.farm.grid[index];
+            if (cell?.grown) harvest(this.farm, wallet, index);
+            else if (!cell && this.selectedSeedId) plant(this.farm, wallet, index, this.selectedSeedId);
         },
         unlockSeed(seedId: string) {
             unlockSeed(this.farm, useResourcesStore(), seedId);

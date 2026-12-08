@@ -1,5 +1,7 @@
-import { getSeed, PLANT_COST } from "@/core/data/seeds";
-import { addExp, growthTime, harvestYield, newMastery, type Mastery } from "./mastery";
+import { getSeed, PLANT_COST, SEEDS } from "@/core/data/seeds";
+import { createRng, nextRandom, type Rng } from "@/core/rng";
+import type { Modifier } from "@/core/stats";
+import { addExp, doubleHarvestChance, growthTime, harvestYield, newMastery, reachedMilestones, type Mastery } from "./mastery";
 
 export interface Cell {
     seedId: string;
@@ -14,6 +16,8 @@ export interface Farm {
     grid: (Cell | null)[];
     unlocked: string[];
     mastery: Record<string, Mastery>;
+    /** Rolls for the double harvest, on harvest only (a player action, never per frame) */
+    rng: Rng;
 }
 
 export interface SeedWallet {
@@ -29,6 +33,7 @@ export function createFarm(size: number): Farm {
         grid: Array.from({ length: size * size }, () => null),
         unlocked: ['A'],
         mastery: {},
+        rng: createRng(),
     };
 }
 
@@ -40,6 +45,11 @@ export function masteryLevel(farm: Farm, seedId: string): number {
     return farm.mastery[seedId]?.level ?? 0;
 }
 
+/** The milestones reached by every seed: they apply to every harvest of the farm. */
+export function farmModifiers(farm: Farm): Modifier[] {
+    return SEEDS.flatMap((seed) => reachedMilestones(seed, masteryLevel(farm, seed.id)).flatMap((milestone) => milestone.modifiers));
+}
+
 export function unlockSeed(farm: Farm, wallet: SeedWallet, seedId: string): boolean {
     const seed = getSeed(seedId);
     if (!seed || farm.unlocked.includes(seedId)) return false;
@@ -49,40 +59,42 @@ export function unlockSeed(farm: Farm, wallet: SeedWallet, seedId: string): bool
     return true;
 }
 
-/**
- * Harvests a grown cell: gives seeds and mastery.
- * @returns The seeds gained, 0 when the cell is not grown
- */
-export function harvest(farm: Farm, wallet: SeedWallet, index: number): number {
-    const cell = farm.grid[index];
-    if (!cell?.grown) return 0;
-    const seed = getSeed(cell.seedId);
-    farm.grid[index] = null;
-    if (!seed) return 0;
-    const gained = harvestYield(seed, masteryLevel(farm, seed.id));
-    wallet.seeds += gained;
-    addExp(getMastery(farm, seed.id), seed);
-    return gained;
+export interface HarvestResult {
+    seeds: number;
+    doubled: boolean;
 }
 
-/** Plants on an empty cell, or harvests a grown cell first. */
+/** Harvests a grown cell: gives seeds and mastery, the cell becomes empty. */
+export function harvest(farm: Farm, wallet: SeedWallet, index: number): HarvestResult | null {
+    const cell = farm.grid[index];
+    if (!cell?.grown) return null;
+    const seed = getSeed(cell.seedId);
+    farm.grid[index] = null;
+    if (!seed) return null;
+    const modifiers = farmModifiers(farm);
+    const doubled = nextRandom(farm.rng) < doubleHarvestChance(modifiers);
+    const seeds = harvestYield(seed, masteryLevel(farm, seed.id), modifiers) * (doubled ? 2 : 1);
+    wallet.seeds += seeds;
+    addExp(getMastery(farm, seed.id), seed);
+    return { seeds, doubled };
+}
+
+/** Plants on an empty cell only: a grown cell has to be harvested first. */
 export function plant(farm: Farm, wallet: SeedWallet, index: number, seedId: string): boolean {
     if (!farm.unlocked.includes(seedId) || !getSeed(seedId)) return false;
-    const cell = farm.grid[index];
-    if (cell && !cell.grown) return false;
-    if (cell?.grown) harvest(farm, wallet, index);
-    if (wallet.seeds < PLANT_COST) return false;
+    if (farm.grid[index] || wallet.seeds < PLANT_COST) return false;
     wallet.seeds -= PLANT_COST;
     farm.grid[index] = { seedId, progress: 0, grown: false };
     return true;
 }
 
 export function grow(farm: Farm, deltaTime: number) {
+    const modifiers = farmModifiers(farm);
     for (const cell of farm.grid) {
         if (!cell || cell.grown) continue;
         const seed = getSeed(cell.seedId);
         if (!seed) continue;
-        cell.progress = Math.min(cell.progress + deltaTime / growthTime(seed, masteryLevel(farm, seed.id)), 1);
+        cell.progress = Math.min(cell.progress + deltaTime / growthTime(seed, modifiers), 1);
         if (cell.progress >= 1) cell.grown = true;
     }
 }
@@ -92,13 +104,15 @@ export function grow(farm: Farm, deltaTime: number) {
  * scaled by PASSIVE_RATE_PER_LEVEL × its mastery level. Mastery does not grow while passive.
  */
 export function passiveSeedsPerSecond(farm: Farm): number {
+    const modifiers = farmModifiers(farm);
+    const expectedDouble = 1 + doubleHarvestChance(modifiers);
     let total = 0;
     for (const cell of farm.grid) {
         if (!cell) continue;
         const seed = getSeed(cell.seedId);
         if (!seed) continue;
         const level = masteryLevel(farm, seed.id);
-        const netPerSecond = (harvestYield(seed, level) - PLANT_COST) / growthTime(seed, level);
+        const netPerSecond = (harvestYield(seed, level, modifiers) * expectedDouble - PLANT_COST) / growthTime(seed, modifiers);
         total += netPerSecond * level * PASSIVE_RATE_PER_LEVEL;
     }
     return total;

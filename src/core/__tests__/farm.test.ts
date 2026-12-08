@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PLANT_COST } from '@/core/data/seeds';
-import { createFarm, grow, harvest, passiveSeedsPerSecond, plant, unlockSeed } from '@/core/peasant/farm';
-import { addExp, growthTime, harvestYield } from '@/core/peasant/mastery';
-import { getSeed } from '@/core/data/seeds';
+import { getSeed, PLANT_COST } from '@/core/data/seeds';
+import { createFarm, farmModifiers, grow, harvest, passiveSeedsPerSecond, plant, unlockSeed } from '@/core/peasant/farm';
+import { addExp, doubleHarvestChance, growthTime, harvestYield } from '@/core/peasant/mastery';
+import { createRng } from '@/core/rng';
 import { computeStat } from '@/core/stats';
 
 const seedA = getSeed('A')!;
+const seedB = getSeed('B')!;
 
 describe('computeStat', () => {
     it('applies (base + flats) × (1 + mults)', () => {
@@ -14,7 +15,7 @@ describe('computeStat', () => {
 });
 
 describe('farm', () => {
-    it('plants, grows and harvests A', () => {
+    it('plants, grows and harvests A without replanting', () => {
         const farm = createFarm(2);
         const wallet = { seeds: 1 };
         expect(plant(farm, wallet, 0, 'A')).toBe(true);
@@ -23,17 +24,19 @@ describe('farm', () => {
         expect(farm.grid[0]?.grown).toBe(false);
         grow(farm, 0.2);
         expect(farm.grid[0]?.grown).toBe(true);
-        expect(harvest(farm, wallet, 0)).toBe(2);
+        expect(harvest(farm, wallet, 0)).toEqual({ seeds: 2, doubled: false });
         expect(farm.grid[0]).toBeNull();
         expect(farm.mastery.A?.exp).toBe(1);
     });
 
-    it('refuses to plant without seeds or on a growing cell', () => {
+    it('refuses to plant without seeds or on an occupied cell, even grown', () => {
         const farm = createFarm(2);
         const wallet = { seeds: 1 };
         plant(farm, wallet, 0, 'A');
         expect(plant(farm, wallet, 1, 'A')).toBe(false);
         wallet.seeds = 5;
+        expect(plant(farm, wallet, 0, 'A')).toBe(false);
+        grow(farm, 10);
         expect(plant(farm, wallet, 0, 'A')).toBe(false);
     });
 
@@ -57,6 +60,36 @@ describe('farm', () => {
     });
 });
 
+describe('milestones apply to the whole farm', () => {
+    it('A level 5 speeds up every crop, B included', () => {
+        const farm = createFarm(2);
+        farm.mastery.A = { level: 5, exp: 0 };
+        expect(growthTime(seedB, farmModifiers(farm))).toBeCloseTo(9);
+    });
+
+    it('A level 10 gives a 10 % double harvest', () => {
+        const farm = createFarm(2);
+        farm.mastery.A = { level: 10, exp: 0 };
+        expect(doubleHarvestChance(farmModifiers(farm))).toBeCloseTo(0.1);
+        farm.rng = createRng(3);
+        let doubled = 0;
+        for (let i = 0; i < 1000; i++) {
+            farm.grid[0] = { seedId: 'A', progress: 1, grown: true };
+            if (harvest(farm, { seeds: 0 }, 0)?.doubled) doubled++;
+        }
+        expect(doubled).toBeGreaterThan(60);
+        expect(doubled).toBeLessThan(140);
+    });
+
+    it('B gives +1 yield at 5 and +0.5 % per mastery level at 10, for A too', () => {
+        const farm = createFarm(2);
+        farm.mastery.B = { level: 5, exp: 0 };
+        expect(harvestYield(seedA, 0, farmModifiers(farm))).toBe(3);
+        farm.mastery.B = { level: 10, exp: 0 };
+        expect(harvestYield(seedA, 4, farmModifiers(farm))).toBeCloseTo(3 * 1.04);
+    });
+});
+
 describe('mastery', () => {
     it('levels up and carries the extra exp', () => {
         const mastery = { level: 0, exp: 0 };
@@ -64,9 +97,7 @@ describe('mastery', () => {
         expect(mastery).toEqual({ level: 1, exp: 1 });
     });
 
-    it('gives +0.5 % yield per level and applies milestones', () => {
+    it('gives +0.5 % yield per level', () => {
         expect(harvestYield(seedA, 4)).toBeCloseTo(2 * 1.02);
-        expect(growthTime(seedA, 5)).toBeCloseTo(4.5);
-        expect(harvestYield(seedA, 10)).toBeCloseTo(3 * 1.05);
     });
 });

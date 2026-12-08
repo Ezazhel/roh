@@ -1,9 +1,11 @@
 import type { Modifier } from "@/core/stats";
 
+/** Farm stats that seed milestones change. Milestones apply to every harvest, not only their seed. */
+export type FarmStat = 'growthTime' | 'harvestYield' | 'doubleHarvestChance' | 'masteryYieldBonus';
+
 export interface SeedMilestone {
     level: number;
-    /** Stats: 'growthTime', 'harvestYield' */
-    modifiers: Modifier[];
+    modifiers: (Modifier & { stat: FarmStat })[];
     description: string;
 }
 
@@ -36,7 +38,7 @@ export const SEEDS: SeedDef[] = [
         expToNextLevel: (level) => (level + 1) * 5,
         milestones: [
             { level: 5, modifiers: [{ stat: 'growthTime', mult: -0.1 }], description: '-10 % de temps de pousse' },
-            { level: 10, modifiers: [{ stat: 'harvestYield', flat: 1 }], description: '+1 graine par récolte' },
+            { level: 10, modifiers: [{ stat: 'doubleHarvestChance', flat: 0.1 }], description: '10 % de chance de récolte double' },
         ],
     },
     {
@@ -49,7 +51,7 @@ export const SEEDS: SeedDef[] = [
         expToNextLevel: (level) => (level + 1) * 4,
         milestones: [
             { level: 5, modifiers: [{ stat: 'harvestYield', flat: 1 }], description: '+1 graine par récolte' },
-            { level: 10, modifiers: [{ stat: 'growthTime', mult: -0.15 }], description: '-15 % de temps de pousse' },
+            { level: 10, modifiers: [{ stat: 'masteryYieldBonus', flat: 0.005 }], description: '+0,5 % de rendement par niveau de maîtrise' },
         ],
     },
 ];
