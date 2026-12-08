@@ -27,10 +27,10 @@ describe('food', () => {
         expect(eat(createDiet(), { seeds: 4 }, 'hearty')).toBe(false);
     });
 
-    it('gives a dynasty bonus every 10 meals', () => {
+    it('gives a dynasty bonus every 5 meals', () => {
         const diet = createDiet();
-        diet.eaten.hearty = 20;
-        diet.eaten.quick = 10;
+        diet.eaten.hearty = 10;
+        diet.eaten.quick = 5;
         const modifiers = dietModifiers(diet);
         expect(computeStat(20, 'energyMax', modifiers)).toBe(24);
         expect(computeStat(2, 'energyRegen', modifiers)).toBeCloseTo(2.1);
