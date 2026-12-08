@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { createFarm, harvest, plant, unlockSeed, type Farm } from "@/core/peasant/farm";
+import { useDynastyStore } from "./dynasty";
 import { useResourcesStore } from "./resources";
 
 interface State {
@@ -19,6 +20,7 @@ export const usePeasantStore = defineStore('peasant', {
         },
         /** A click on a cell: harvest it when grown, then plant the selected seed. */
         useCell(index: number) {
+            if (useDynastyStore().activeJob !== 'peasant') return; // a passive farm is frozen
             const wallet = useResourcesStore();
             if (this.selectedSeedId) plant(this.farm, wallet, index, this.selectedSeedId);
             else harvest(this.farm, wallet, index);

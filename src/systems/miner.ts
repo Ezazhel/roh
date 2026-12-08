@@ -1,0 +1,14 @@
+import { updateMine } from "@/core/miner/mine";
+import { useDynastyStore } from "@/stores/dynasty";
+import { useMinerStore } from "@/stores/miner";
+import { useResourcesStore } from "@/stores/resources";
+import type { GameSystem } from "@/types/gameSystem";
+
+export const minerSystem: GameSystem = {
+    id: 'miner',
+    update: (deltaTime) => {
+        if (!useDynastyStore().isUnlocked('miner')) return;
+        const miner = useMinerStore();
+        updateMine(miner.mine, deltaTime, miner.stats, useResourcesStore());
+    },
+};

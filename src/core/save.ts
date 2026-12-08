@@ -1,4 +1,6 @@
 import type { Pinia, StoreGeneric } from "pinia";
+import { useDynastyStore } from "@/stores/dynasty";
+import { useMinerStore } from "@/stores/miner";
 import { usePeasantStore } from "@/stores/peasant";
 import { useResourcesStore } from "@/stores/resources";
 
@@ -7,7 +9,7 @@ const SAVE_VERSION = 2;
 const AUTOSAVE_INTERVAL = 10_000;
 
 /** Stores that are saved. Their state must stay JSON friendly: no Map, Set, class or function. */
-const SAVED_STORES = [useResourcesStore, usePeasantStore];
+const SAVED_STORES = [useResourcesStore, usePeasantStore, useDynastyStore, useMinerStore];
 
 interface SaveFile {
     version: number,

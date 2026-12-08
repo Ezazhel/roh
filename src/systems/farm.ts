@@ -1,11 +1,21 @@
-import { grow } from "@/core/peasant/farm";
+import { grow, passiveSeedsPerSecond } from "@/core/peasant/farm";
+import { useDynastyStore } from "@/stores/dynasty";
 import { usePeasantStore } from "@/stores/peasant";
+import { useResourcesStore } from "@/stores/resources";
 import type { GameSystem } from "@/types/gameSystem";
 
-/** Crops grow while the peasant is the active job. */
-export const farmGrowthSystem: GameSystem = {
-    id: 'farmGrowth',
+/**
+ * Active peasant: crops grow and wait for the player.
+ * Passive peasant: the grid is frozen and a small counter produces seeds from mastery.
+ */
+export const farmSystem: GameSystem = {
+    id: 'farm',
     update: (deltaTime) => {
-        grow(usePeasantStore().farm, deltaTime);
+        const farm = usePeasantStore().farm;
+        if (useDynastyStore().activeJob === 'peasant') {
+            grow(farm, deltaTime);
+        } else {
+            useResourcesStore().seeds += passiveSeedsPerSecond(farm) * deltaTime;
+        }
     },
 };
