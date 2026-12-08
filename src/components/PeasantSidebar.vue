@@ -1,39 +1,47 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { PLANTABLE } from '@/core/data/seed';
+import { SEEDS } from '@/core/data/seeds';
+import { masteryLevel } from '@/core/peasant/farm';
+import { growthTime, harvestYield, nextMilestone, reachedMilestones } from '@/core/peasant/mastery';
 import { usePeasantStore } from '@/stores/peasant';
-import { useGameState } from '@/stores/gameState';
-import { useSeedProgressStore } from '@/stores/seedProgress';
+import { useResourcesStore } from '@/stores/resources';
 import ProgressBar from './ProgressBar.vue';
-const peasant = usePeasantStore();
-const gameState = useGameState();
-const seedProgress = useSeedProgressStore();
 
-const activeTab = ref<'seeds' | 'upgrade'>('seeds');
-const tabs: ('seeds' | 'upgrade')[] = ['seeds', 'upgrade'];
+const peasant = usePeasantStore();
+const resources = useResourcesStore();
+
+const level = (seedId: string) => masteryLevel(peasant.farm, seedId);
+const exp = (seedId: string) => peasant.farm.mastery[seedId]?.exp ?? 0;
 </script>
 
 <template>
-<div class="flex h-full relative">
-    <div class="flex flex-col gap-2 border-r border-gray-300 absolute -left-8 top-0 hover:-left-16 transition-all duration-300">
-        <button v-for="tab of tabs" :key="tab"
-                class="w-16 h-16 px-2 py-4 text-xs font-bold hover:bg-gray-200 transition-colors border border-gray-300 rounded-sm"
-                    :class="activeTab === tab ? 'bg-gray-100' : 'bg-gray-50'"
-                    @click="activeTab = tab"
-         >{{ tab }}</button>
-    </div>
-    <div class="flex flex-col gap-2 p-4 bg-gray-100 flex-1 z-10">
-        <div class="border border-gray-900 rounded-sm p-2"><span class="font-bold text-sm">Seed</span> {{ gameState.seeds }}</div>
-        <template v-if="activeTab === 'seeds'">
-            <button v-for="cropType in PLANTABLE" :key="cropType.name" class="bg-white-500 px-4 py-2 rounded-sm border border-gray-900 shadow hover:shadow-md transition-shadow duration-300 data-[selected=true]:bg-gray-300" @click="peasant.selectSeed(cropType.id)"
-            v-bind:data-selected="peasant.selectedSeedId === cropType.id">
-                <div class="flex gap-2 justify-between">{{ cropType.icon }} {{ cropType.name }} <span class="text-xs text-gray-500 bg-gray-200 rounded-full px-2 py-1">Lv.{{ seedProgress.getSeedLevel(cropType.id) }}</span></div>
-                <ProgressBar :progress="seedProgress.getCurrentExp(cropType.id) / cropType.levelUp(seedProgress.getSeedLevel(cropType.id))" />
+    <aside class="flex flex-col gap-2 p-4 bg-gray-100 min-h-full">
+        <template v-for="seed in SEEDS" :key="seed.id">
+            <button v-if="peasant.farm.unlocked.includes(seed.id)"
+                class="flex flex-col gap-1 text-left px-3 py-2 rounded-sm border border-gray-900 bg-white shadow hover:shadow-md transition-shadow data-[selected=true]:bg-gray-300"
+                :data-selected="peasant.selectedSeedId === seed.id"
+                @click="peasant.selectSeed(seed.id)">
+                <span class="flex justify-between items-center">
+                    <span class="font-bold">Graine {{ seed.name }}</span>
+                    <span class="text-xs text-gray-500 bg-gray-200 rounded-full px-2 py-1">Niv. {{ level(seed.id) }}</span>
+                </span>
+                <span class="text-xs text-gray-600">
+                    {{ harvestYield(seed, level(seed.id)).toFixed(2) }} graines en {{ growthTime(seed, level(seed.id)).toFixed(1) }} s
+                </span>
+                <ProgressBar :progress="exp(seed.id) / seed.expToNextLevel(level(seed.id))" />
+                <span v-for="milestone in reachedMilestones(seed, level(seed.id))" :key="milestone.level" class="text-xs text-green-700">
+                    ✓ Niv. {{ milestone.level }} : {{ milestone.description }}
+                </span>
+                <span v-if="nextMilestone(seed, level(seed.id))" class="text-xs text-gray-500">
+                    Niv. {{ nextMilestone(seed, level(seed.id))!.level }} : {{ nextMilestone(seed, level(seed.id))!.description }}
+                </span>
+            </button>
+            <button v-else
+                class="px-3 py-2 rounded-sm border border-dashed border-gray-500 text-left disabled:opacity-50"
+                :disabled="resources.seeds < seed.unlockCost"
+                @click="peasant.unlockSeed(seed.id)">
+                <span class="font-bold">Graine {{ seed.name }}</span>
+                <span class="block text-xs">Débloquer : {{ seed.unlockCost }} graines</span>
             </button>
         </template>
-        <template v-else>
-            <div class="text-sm font-bold">Upgrades</div>
-        </template>
-    </div>
-</div>
+    </aside>
 </template>

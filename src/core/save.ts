@@ -1,14 +1,13 @@
 import type { Pinia, StoreGeneric } from "pinia";
-import { useGameState } from "@/stores/gameState";
 import { usePeasantStore } from "@/stores/peasant";
-import { useSeedProgressStore } from "@/stores/seedProgress";
+import { useResourcesStore } from "@/stores/resources";
 
 const SAVE_KEY = 'legacies-save';
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2;
 const AUTOSAVE_INTERVAL = 10_000;
 
 /** Stores that are saved. Their state must stay JSON friendly: no Map, Set, class or function. */
-const SAVED_STORES = [useGameState, usePeasantStore, useSeedProgressStore];
+const SAVED_STORES = [useResourcesStore, usePeasantStore];
 
 interface SaveFile {
     version: number,

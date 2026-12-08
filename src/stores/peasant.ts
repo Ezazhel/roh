@@ -1,57 +1,30 @@
-import { PLANTABLE } from "@/core/data/seed";
-import { createGrid, toIndex, toRowCol } from "@/utils/grid";
 import { defineStore } from "pinia";
-import { useSeedProgressStore } from "./seedProgress";
-import { useGameState } from "./gameState";
-
-interface Cell {
-    seedId?: string,
-    progress: number,
-    grown: boolean
-}
+import { createFarm, harvest, plant, unlockSeed, type Farm } from "@/core/peasant/farm";
+import { useResourcesStore } from "./resources";
 
 interface State {
-    gridSize:number,
-    selectedSeedId: string | null,
-    grid: (Cell | null)[],
+    farm: Farm;
+    selectedSeedId: string | null;
 }
 
-
+/** Holds the farm; every rule lives in core/peasant. */
 export const usePeasantStore = defineStore('peasant', {
-    state: (): State => ({ 
-            selectedSeedId: null,
-            gridSize: 3,
-            grid: createGrid(3),
+    state: (): State => ({
+        farm: createFarm(2),
+        selectedSeedId: 'A',
     }),
     actions: {
-        selectSeed(seedId: string): void {
+        selectSeed(seedId: string) {
             this.selectedSeedId = this.selectedSeedId === seedId ? null : seedId;
         },
-        harvest(row: number, column: number): void {
-            const index = toIndex(this.gridSize, row, column);
-            const cell = this.grid[index];
-            const gameState = useGameState();
-            const seedProgress = useSeedProgressStore();
-            
-            const seed = PLANTABLE.find((seed) => seed.id === cell?.seedId);
-            if(!seed) return;
-            gameState.seeds += seed.harvestYield * seedProgress.yieldMultiplier(seed.id);
-            seedProgress.incrementProgress(seed.id);
-            this.grid[index] = null;
+        /** A click on a cell: harvest it when grown, then plant the selected seed. */
+        useCell(index: number) {
+            const wallet = useResourcesStore();
+            if (this.selectedSeedId) plant(this.farm, wallet, index, this.selectedSeedId);
+            else harvest(this.farm, wallet, index);
         },
-        plant(index: number): void {
-            const gameState = useGameState();
-            const seed = PLANTABLE.find((seed) => seed.id === this.selectedSeedId);
-            if(!seed) return;
-            if(gameState.seeds < seed.cost) return; // can't plant if you don't have enough seeds
-            const cell = this.grid[index];
-            if(cell && !cell?.grown) return; // can't plant on a cell that is not grown
-            else if(cell?.grown) { //harvest the cell if it is grown
-                const [row, column] = toRowCol(this.gridSize, index);
-                this.harvest(row, column);   
-            }
-            this.grid[index] = { seedId: seed.id, progress: 0, grown: false };
-            gameState.seeds -= seed.cost;
-        }
-    }
-})
+        unlockSeed(seedId: string) {
+            unlockSeed(this.farm, useResourcesStore(), seedId);
+        },
+    },
+});

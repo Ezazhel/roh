@@ -6,7 +6,7 @@ import App from './App.vue'
 
 import { catchUp, registerSystem, startGameLoop } from './core/gameLoop'
 import { loadGame, startAutosave } from './core/save'
-import { farmFieldSystem } from './systems/FarmField'
+import { farmGrowthSystem } from './systems/farm'
 
 const app = createApp(App)
 const pinia = createPinia()
@@ -15,7 +15,7 @@ app.use(pinia)
 app.use(router)
 
 // Systems are registered once, here, so they run whatever screen is shown.
-registerSystem(farmFieldSystem)
+registerSystem(farmGrowthSystem)
 
 const offlineSeconds = loadGame(pinia)
 catchUp(offlineSeconds)
