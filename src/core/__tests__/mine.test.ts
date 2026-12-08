@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_MINER_STATS, blockAt, createMine, exitMine, SURFACE_Y, tryMove, updateMine, type Mine } from '@/core/miner/mine';
+import { blockAt, createMine, exitMine, SURFACE_Y, tryMove, updateMine, type Mine } from '@/core/miner/mine';
 import { createRng } from '@/core/rng';
 
 const resources = () => ({ dirt: 0, stone: 0, ore: 0 });
+/** Fixed stats so the tests do not move with balancing. */
+const STATS = { energyMax: 20, energyRegen: 2, miningSpeed: 1 };
 
 /** A mine whose first rows are all dirt, for predictable tests. */
 function dirtMine(energy = 20): Mine {
@@ -23,7 +25,7 @@ describe('mine', () => {
         const res = resources();
         expect(tryMove(mine, 0, 1)).toBe('mining');
         expect(tryMove(mine, 1, 0)).toBe('busy');
-        updateMine(mine, 0.31, BASE_MINER_STATS, res);
+        updateMine(mine, 0.31, STATS, res);
         expect(res.dirt).toBe(1);
         expect(mine.energy).toBe(19);
         expect(mine.player).toEqual({ x: 4, y: 0 });
@@ -39,7 +41,7 @@ describe('mine', () => {
         const mine = dirtMine();
         const res = resources();
         tryMove(mine, 0, 1);
-        updateMine(mine, 1, BASE_MINER_STATS, res);
+        updateMine(mine, 1, STATS, res);
         expect(mine.player).toEqual({ x: 4, y: 0 });
         expect(tryMove(mine, 0, -1)).toBe('blocked');
         expect(mine.player).toEqual({ x: 4, y: 0 });
@@ -49,16 +51,16 @@ describe('mine', () => {
         const mine = dirtMine(10);
         const res = resources();
         tryMove(mine, 0, 1);
-        updateMine(mine, 1, BASE_MINER_STATS, res);
-        updateMine(mine, 2, BASE_MINER_STATS, res);
+        updateMine(mine, 1, STATS, res);
+        updateMine(mine, 2, STATS, res);
         expect(mine.energy).toBe(9);
         const oldRows = JSON.stringify(mine.rows);
         exitMine(mine);
         expect(mine.player.y).toBe(SURFACE_Y);
         expect(JSON.stringify(mine.rows)).not.toBe(oldRows);
-        updateMine(mine, 2, BASE_MINER_STATS, res);
+        updateMine(mine, 2, STATS, res);
         expect(mine.energy).toBe(13);
-        updateMine(mine, 100, BASE_MINER_STATS, res);
-        expect(mine.energy).toBe(BASE_MINER_STATS.energyMax);
+        updateMine(mine, 100, STATS, res);
+        expect(mine.energy).toBe(STATS.energyMax);
     });
 });

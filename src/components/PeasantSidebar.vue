@@ -15,6 +15,19 @@ const dynasty = useDynastyStore();
 
 const level = (seedId: string) => masteryLevel(peasant.farm, seedId);
 const exp = (seedId: string) => peasant.farm.mastery[seedId]?.exp ?? 0;
+/** "1 graine toutes les 2 min 05 s" reads better than 0.008 graines/s. */
+const passiveText = computed(() => {
+    const perSecond = passiveSeedsPerSecond(peasant.farm);
+    if (perSecond <= 0) return dynasty.activeJob === 'peasant' ? 'Rien : chaque graine plantée la nourrit' : 'Rien : aucune graine plantée';
+    const seconds = Math.round(1 / perSecond);
+    if (seconds < 60) return `1 graine toutes les ${seconds} s`;
+    const rest = seconds % 60;
+    return `1 graine toutes les ${Math.floor(seconds / 60)} min${rest ? ` ${String(rest).padStart(2, '0')} s` : ''}`;
+});
+const plantedText = computed(() => {
+    const parts = SEEDS.filter((seed) => peasant.farm.planted[seed.id]).map((seed) => `${seed.name} : ${peasant.farm.planted[seed.id]}`);
+    return parts.length ? `Graines plantées : ${parts.join(', ')}` : '';
+});
 const modifiers = computed(() => farmModifiers(peasant.farm));
 /** Milestones reached by any seed: they apply to the whole farm. */
 const farmBonuses = computed(() => SEEDS.flatMap((seed) =>
@@ -26,7 +39,8 @@ const farmBonuses = computed(() => SEEDS.flatMap((seed) =>
         <div class="rounded-sm border border-gray-900 bg-white p-2 text-sm">
             <template v-if="dynasty.activeJob === 'peasant'">
                 <div>Production passive si tu passes la main :</div>
-                <div class="font-bold">+{{ passiveSeedsPerSecond(peasant.farm).toFixed(3) }} graines/s</div>
+                <div class="font-bold">{{ passiveText }}</div>
+                <div class="text-xs text-gray-600">{{ plantedText }}</div>
                 <button class="mt-2 w-full px-3 py-2 rounded-sm font-bold bg-amber-300 border border-amber-500 disabled:opacity-50"
                     :disabled="!dynasty.canAdvance" @click="dynasty.advanceGeneration()">
                     Passer la main
@@ -34,8 +48,9 @@ const farmBonuses = computed(() => SEEDS.flatMap((seed) =>
                 </button>
             </template>
             <template v-else>
-                <div>Ferme passive, maîtrise figée</div>
-                <div class="font-bold">+{{ passiveSeedsPerSecond(peasant.farm).toFixed(3) }} graines/s</div>
+                <div>Ferme passive</div>
+                <div class="font-bold">{{ passiveText }}</div>
+                <div class="text-xs text-gray-600">{{ plantedText }}</div>
             </template>
         </div>
         <div class="rounded-sm border border-gray-300 bg-white p-2 text-xs flex flex-col gap-1">

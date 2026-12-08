@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getSeed, PLANT_COST } from '@/core/data/seeds';
-import { createFarm, farmModifiers, grow, harvest, passiveSeedsPerSecond, plant, unlockSeed } from '@/core/peasant/farm';
+import { backfillPlanted, createFarm, farmModifiers, grow, harvest, passiveSeedsPerSecond, plant, unlockSeed } from '@/core/peasant/farm';
 import { addExp, doubleHarvestChance, growthTime, harvestYield } from '@/core/peasant/mastery';
 import { createRng } from '@/core/rng';
 import { computeStat } from '@/core/stats';
@@ -51,12 +51,30 @@ describe('farm', () => {
         expect(plant(farm, wallet, 0, 'B')).toBe(true);
     });
 
-    it('produces nothing passively without mastery', () => {
+    it('produces passively from the seeds planted, slow seeds counting more', () => {
         const farm = createFarm(2);
-        plant(farm, { seeds: 1 }, 0, 'A');
         expect(passiveSeedsPerSecond(farm)).toBe(0);
-        farm.mastery.A = { level: 10, exp: 0 };
-        expect(passiveSeedsPerSecond(farm)).toBeGreaterThan(0);
+        const wallet = { seeds: 1000 };
+        for (let i = 0; i < 100; i++) {
+            plant(farm, wallet, 0, 'A');
+            farm.grid[0] = null;
+        }
+        expect(farm.planted.A).toBe(100);
+        expect(1 / passiveSeedsPerSecond(farm)).toBeCloseTo(120); // 1 seed every 2 minutes
+        farm.planted.B = 100;
+        expect(1 / passiveSeedsPerSecond(farm)).toBeCloseTo(40); // B counts twice as much as A
+    });
+});
+
+describe('old saves', () => {
+    it('estimates the seeds planted from the harvests counted by mastery', () => {
+        const farm = createFarm(2);
+        farm.mastery.A = { level: 2, exp: 3 }; // 5 + 10 harvests for levels 1 and 2, plus 3
+        backfillPlanted(farm);
+        expect(farm.planted.A).toBe(18);
+        farm.mastery.A = { level: 9, exp: 0 };
+        backfillPlanted(farm);
+        expect(farm.planted.A).toBe(18); // only once
     });
 });
 

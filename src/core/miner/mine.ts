@@ -33,7 +33,7 @@ export interface MinerStats {
     miningSpeed: number;
 }
 
-export const BASE_MINER_STATS: MinerStats = { energyMax: 20, energyRegen: 2, miningSpeed: 1 };
+export const BASE_MINER_STATS: MinerStats = { energyMax: 5, energyRegen: 0.5, miningSpeed: 1 };
 
 export type MoveResult = 'moved' | 'mining' | 'blocked' | 'tired' | 'busy';
 

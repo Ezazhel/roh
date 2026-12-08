@@ -16,6 +16,8 @@ export interface Farm {
     grid: (Cell | null)[];
     unlocked: string[];
     mastery: Record<string, Mastery>;
+    /** Seeds planted since the start of the dynasty, by seed id: they drive the passive farm */
+    planted: Record<string, number>;
     /** Rolls for the double harvest, on harvest only (a player action, never per frame) */
     rng: Rng;
 }
@@ -24,8 +26,11 @@ export interface SeedWallet {
     seeds: number;
 }
 
-/** Share of the active yield produced per mastery level once the peasant is passive. */
-export const PASSIVE_RATE_PER_LEVEL = 0.01;
+/**
+ * Passive seeds per second, per planted seed and per second of its base growth time.
+ * Slow seeds count more. 100 A planted (5 s each) give 1 seed every 2 minutes.
+ */
+export const PASSIVE_RATE = 1 / 60_000;
 
 export function createFarm(size: number): Farm {
     return {
@@ -33,6 +38,7 @@ export function createFarm(size: number): Farm {
         grid: Array.from({ length: size * size }, () => null),
         unlocked: ['A'],
         mastery: {},
+        planted: {},
         rng: createRng(),
     };
 }
@@ -85,6 +91,7 @@ export function plant(farm: Farm, wallet: SeedWallet, index: number, seedId: str
     if (farm.grid[index] || wallet.seeds < PLANT_COST) return false;
     wallet.seeds -= PLANT_COST;
     farm.grid[index] = { seedId, progress: 0, grown: false };
+    farm.planted[seedId] = (farm.planted[seedId] ?? 0) + 1;
     return true;
 }
 
@@ -100,20 +107,29 @@ export function grow(farm: Farm, deltaTime: number) {
 }
 
 /**
- * Seeds per second produced by a passive farm: every planted cell yields its net active rate,
- * scaled by PASSIVE_RATE_PER_LEVEL × its mastery level. Mastery does not grow while passive.
+ * Seeds per second produced by a passive farm: a small trickle from every seed planted in the
+ * dynasty, weighted by its base growth time. It does not depend on the grid or on mastery.
  */
 export function passiveSeedsPerSecond(farm: Farm): number {
-    const modifiers = farmModifiers(farm);
-    const expectedDouble = 1 + doubleHarvestChance(modifiers);
     let total = 0;
-    for (const cell of farm.grid) {
-        if (!cell) continue;
-        const seed = getSeed(cell.seedId);
-        if (!seed) continue;
-        const level = masteryLevel(farm, seed.id);
-        const netPerSecond = (harvestYield(seed, level, modifiers) * expectedDouble - PLANT_COST) / growthTime(seed, modifiers);
-        total += netPerSecond * level * PASSIVE_RATE_PER_LEVEL;
+    for (const [seedId, count] of Object.entries(farm.planted)) {
+        const seed = getSeed(seedId);
+        if (seed) total += count * seed.growthTime * PASSIVE_RATE;
     }
     return total;
+}
+
+/**
+ * Saves made before the planting counter existed: every harvest needed a planting,
+ * so the harvests counted by mastery are a floor for the seeds planted.
+ */
+export function backfillPlanted(farm: Farm) {
+    if (Object.keys(farm.planted).length > 0) return;
+    for (const [seedId, mastery] of Object.entries(farm.mastery)) {
+        const seed = getSeed(seedId);
+        if (!seed) continue;
+        let harvests = mastery.exp;
+        for (let level = 0; level < mastery.level; level++) harvests += seed.expToNextLevel(level);
+        if (harvests > 0) farm.planted[seedId] = harvests;
+    }
 }
