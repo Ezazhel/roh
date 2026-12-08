@@ -79,7 +79,6 @@ export function isAtSurface(mine: Mine): boolean {
     return mine.player.y === SURFACE_Y;
 }
 
-/** No gravity: dug cells work like ladders, the miner stays where he stepped. */
 function enter(mine: Mine, x: number, y: number) {
     mine.player = { x, y };
     mine.deepest = Math.max(mine.deepest, mine.player.y + 1);
@@ -87,11 +86,12 @@ function enter(mine: Mine, x: number, y: number) {
 }
 
 /**
- * Moves the miner one cell. Walking into a block starts mining it; the miner can only climb
- * through cells that are already dug.
+ * Moves the miner one cell, sideways or down: he never goes back up, he leaves with exitMine.
+ * Walking into a block starts mining it.
  */
 export function tryMove(mine: Mine, dx: number, dy: number): MoveResult {
     if (mine.action) return 'busy';
+    if (dy < 0) return 'blocked';
     const x = mine.player.x + dx;
     const y = mine.player.y + dy;
     const block = blockAt(mine, x, y);
@@ -100,7 +100,6 @@ export function tryMove(mine: Mine, dx: number, dy: number): MoveResult {
         enter(mine, x, y);
         return 'moved';
     }
-    if (dy < 0) return 'blocked';
     if (mine.energy < BLOCKS[block].energy) return 'tired';
     mine.action = { x, y, progress: 0 };
     return 'mining';
@@ -125,7 +124,7 @@ export function updateMine(mine: Mine, deltaTime: number, stats: MinerStats, res
     mine.energy = Math.min(Math.max(mine.energy, 0), stats.energyMax);
 }
 
-/** Back to the surface; the next expedition gets a new mine. */
-export function climbUp(mine: Mine) {
+/** Leaves the mine, back to the surface; the next expedition gets a new mine. */
+export function exitMine(mine: Mine) {
     resetExpedition(mine);
 }

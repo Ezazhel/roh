@@ -1,4 +1,4 @@
-import { tickBuffs } from "@/core/miner/food";
+import { digest } from "@/core/miner/food";
 import { updateMine } from "@/core/miner/mine";
 import { useDynastyStore } from "@/stores/dynasty";
 import { useMinerStore } from "@/stores/miner";
@@ -10,7 +10,7 @@ export const minerSystem: GameSystem = {
     update: (deltaTime) => {
         if (!useDynastyStore().isUnlocked('miner')) return;
         const miner = useMinerStore();
-        tickBuffs(miner.diet, deltaTime);
+        digest(miner.diet, deltaTime);
         updateMine(miner.mine, deltaTime, miner.stats, useResourcesStore());
     },
 };

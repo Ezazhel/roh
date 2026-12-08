@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BLOCKS } from '@/core/data/blocks';
-import { MEALS, milestonesReached } from '@/core/miner/food';
+import { BUFF_DURATION, freeSlot, getMeal, MEALS, milestonesReached } from '@/core/miner/food';
 import { isAtSurface } from '@/core/miner/mine';
 import { useResourcesStore } from '@/stores/resources';
 import { useMinerStore } from '@/stores/miner';
@@ -8,7 +8,11 @@ import ProgressBar from './ProgressBar.vue';
 
 const miner = useMinerStore();
 const resources = useResourcesStore();
-const buffLeft = (mealId: string) => miner.diet.buffs.find((buff) => buff.mealId === mealId)?.remaining ?? 0;
+/** @returns m:ss */
+const clock = (seconds: number) => {
+    const total = Math.ceil(seconds);
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+};
 const eaten = (mealId: string) => miner.diet.eaten[mealId] ?? 0;
 const minedBlocks = [BLOCKS.dirt, BLOCKS.rock, BLOCKS.hardRock];
 </script>
@@ -30,21 +34,31 @@ const minedBlocks = [BLOCKS.dirt, BLOCKS.rock, BLOCKS.hardRock];
             <div class="text-xs text-gray-600">Record de l'expédition : {{ miner.mine.deepest }}</div>
         </div>
         <button class="px-3 py-2 rounded-sm font-bold bg-sky-200 border border-sky-500 disabled:opacity-50"
-            :disabled="isAtSurface(miner.mine)" @click="miner.climbUp()">
-            Remonter
+            :disabled="isAtSurface(miner.mine)" @click="miner.exitMine()">
+            Sortir de la mine
             <span class="block text-xs font-normal">La mine change à chaque expédition</span>
         </button>
         <div class="flex flex-col gap-2">
-            <b>Manger</b>
+            <b>Estomac</b>
+            <div v-for="(slot, index) in miner.diet.stomach" :key="index"
+                class="rounded-sm border border-gray-900 bg-white p-2 text-xs flex flex-col gap-1">
+                <template v-if="slot.mealId">
+                    <b>{{ getMeal(slot.mealId)?.name }}</b>
+                    <span v-if="slot.buffRemaining > 0" class="text-green-700">
+                        {{ getMeal(slot.mealId)?.buffDescription }} : {{ clock(slot.buffRemaining) }}
+                    </span>
+                    <span class="text-gray-600">Digestion : {{ clock(slot.digestionRemaining) }} avant le prochain repas</span>
+                </template>
+                <span v-else class="text-gray-600">Vide : prêt à manger</span>
+            </div>
             <button v-for="meal in MEALS" :key="meal.id"
                 class="flex flex-col gap-1 text-left px-3 py-2 rounded-sm border border-gray-900 bg-white disabled:opacity-50"
-                :disabled="resources.seeds < meal.cost" @click="miner.eat(meal.id)">
+                :disabled="!freeSlot(miner.diet) || resources.seeds < meal.cost" @click="miner.eat(meal.id)">
                 <span class="flex justify-between">
                     <b>{{ meal.name }}</b>
                     <span class="text-xs">{{ meal.cost }} graines</span>
                 </span>
-                <span class="text-xs">{{ meal.buffDescription }} pendant {{ meal.duration / 60 }} min</span>
-                <span v-if="buffLeft(meal.id) > 0" class="text-xs text-green-700">Actif : {{ Math.ceil(buffLeft(meal.id)) }} s</span>
+                <span class="text-xs">{{ meal.buffDescription }} pendant {{ clock(BUFF_DURATION) }}</span>
                 <span class="text-xs text-gray-600">
                     {{ eaten(meal.id) % meal.milestoneEvery }} / {{ meal.milestoneEvery }} avant {{ meal.milestoneDescription }}
                     <template v-if="milestonesReached(miner.diet, meal)"> (déjà ×{{ milestonesReached(miner.diet, meal) }})</template>

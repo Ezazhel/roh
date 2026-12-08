@@ -5,7 +5,7 @@ import { usePeasantStore } from "@/stores/peasant";
 import { useResourcesStore } from "@/stores/resources";
 
 const SAVE_KEY = 'legacies-save';
-const SAVE_VERSION = 2;
+const SAVE_VERSION = 3;
 const AUTOSAVE_INTERVAL = 10_000;
 
 /** Stores that are saved. Their state must stay JSON friendly: no Map, Set, class or function. */

@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { BASE_MINER_STATS, climbUp, createMine, tryMove, type Mine, type MinerStats, type MoveResult } from "@/core/miner/mine";
+import { BASE_MINER_STATS, createMine, exitMine, tryMove, type Mine, type MinerStats, type MoveResult } from "@/core/miner/mine";
 import { createDiet, dietModifiers, eat, type Diet } from "@/core/miner/food";
 import { computeStat, type Modifier } from "@/core/stats";
 import { useResourcesStore } from "./resources";
@@ -35,8 +35,8 @@ export const useMinerStore = defineStore('miner', {
         eat(mealId: string) {
             return eat(this.diet, useResourcesStore(), mealId);
         },
-        climbUp() {
-            climbUp(this.mine);
+        exitMine() {
+            exitMine(this.mine);
         },
     },
 });

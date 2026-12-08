@@ -21,15 +21,16 @@ const KEYS: Record<string, [number, number]> = {
 };
 const MESSAGES: Partial<Record<MoveResult, string>> = {
     tired: "Pas assez d'énergie pour ce bloc",
-    blocked: 'Impossible de creuser vers le haut',
 };
+const NO_CLIMB = 'On ne remonte pas : utilise « Sortir de la mine »';
 
 function onKeyDown(event: KeyboardEvent) {
     const direction = KEYS[event.key] ?? KEYS[event.key.toLowerCase()];
     if (!direction) return;
     event.preventDefault();
     const result = miner.move(direction[0], direction[1]);
-    if (result !== 'busy') message.value = MESSAGES[result] ?? '';
+    if (result === 'busy') return;
+    message.value = result === 'blocked' && direction[1] < 0 ? NO_CLIMB : MESSAGES[result] ?? '';
 }
 
 /** Draws the mine from the state; the canvas keeps no game state of its own. */
@@ -100,7 +101,7 @@ onUnmounted(() => {
     <div class="flex flex-col items-center gap-2 py-4">
         <canvas ref="canvas" class="border border-gray-900 rounded-sm"
             :style="{ width: `${miner.mine.width * CELL}px`, height: `${VIEW_ROWS * CELL}px` }" />
-        <p class="text-xs text-gray-500">Flèches ou ZQSD pour se déplacer et creuser</p>
+        <p class="text-xs text-gray-500">Flèches ou QSD : gauche, droite, creuser vers le bas</p>
         <p class="text-sm text-red-600 min-h-5">{{ message }}</p>
     </div>
 </template>
