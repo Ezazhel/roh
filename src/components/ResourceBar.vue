@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { useResourcesStore } from '@/stores/resources';
-import { formatAmount } from '@/utils/format';
+import { useFormat } from '@/composables/useFormat';
 
 const resources = useResourcesStore();
+const formatAmount = useFormat();
 </script>
 
 <template>

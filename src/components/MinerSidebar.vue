@@ -5,9 +5,12 @@ import { isAtSurface } from '@/core/miner/mine';
 import { useResourcesStore } from '@/stores/resources';
 import { useMinerStore } from '@/stores/miner';
 import ProgressBar from './ProgressBar.vue';
+import SettingsButton from './SettingsButton.vue';
+import { useFormat } from '@/composables/useFormat';
 
 const miner = useMinerStore();
 const resources = useResourcesStore();
+const format = useFormat();
 /** @returns m:ss */
 const clock = (seconds: number) => {
     const total = Math.ceil(seconds);
@@ -56,7 +59,7 @@ const minedBlocks = [BLOCKS.dirt, BLOCKS.rock, BLOCKS.hardRock];
                 :disabled="!freeSlot(miner.diet) || resources.seeds < meal.cost" @click="miner.eat(meal.id)">
                 <span class="flex justify-between">
                     <b>{{ meal.name }}</b>
-                    <span class="text-xs">{{ meal.cost }} graines</span>
+                    <span class="text-xs">{{ format(meal.cost) }} graines</span>
                 </span>
                 <span class="text-xs">{{ meal.buffDescription }} pendant {{ clock(BUFF_DURATION) }}</span>
                 <span class="text-xs text-gray-600">
@@ -70,6 +73,9 @@ const minedBlocks = [BLOCKS.dirt, BLOCKS.rock, BLOCKS.hardRock];
                 <span class="inline-block w-3 h-3 rounded-xs" :style="{ background: block.color }" />
                 {{ block.name }} : {{ block.energy }} énergie
             </div>
+        </div>
+        <div class="mt-auto pt-2 border-t border-gray-300">
+            <SettingsButton />
         </div>
     </aside>
 </template>

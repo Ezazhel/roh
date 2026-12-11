@@ -6,6 +6,7 @@ import type { SidebarTab } from './sidebarMenu';
  * A sidebar whose content is chosen by vertical tabs on its left edge.
  * Each tab's content is projected through the slot named after the tab id:
  * <SidebarMenu :tabs="[{ id: 'seeds', label: 'Graines' }]"><template #seeds>…</template></SidebarMenu>
+ * The optional #footer slot stays at the bottom of the sidebar, whatever the tab.
  */
 const props = defineProps<{ tabs: readonly SidebarTab<T>[] }>();
 /** The open tab; optional, the first tab is open by default. */
@@ -30,7 +31,7 @@ function onKeyDown(event: KeyboardEvent, index: number) {
 </script>
 
 <template>
-    <aside class="relative bg-gray-100 min-h-full">
+    <aside class="relative flex flex-col bg-gray-100 min-h-full">
         <nav role="tablist" aria-orientation="vertical" class="absolute right-full top-4 flex flex-col gap-1">
             <button v-for="(tab, index) in tabs" :key="tab.id" role="tab" :data-tab="tab.id"
                 :aria-selected="current === tab.id" :tabindex="current === tab.id ? 0 : -1"
@@ -40,8 +41,11 @@ function onKeyDown(event: KeyboardEvent, index: number) {
                 <span class="[writing-mode:vertical-rl] rotate-180">{{ tab.label }}</span>
             </button>
         </nav>
-        <div role="tabpanel" class="flex flex-col gap-2 p-4">
+        <div role="tabpanel" class="flex flex-col gap-2 p-4 flex-1">
             <slot v-if="current" :name="current" />
         </div>
+        <footer v-if="$slots.footer" class="sticky bottom-0 p-4 pt-2 bg-gray-100 border-t border-gray-300">
+            <slot name="footer" />
+        </footer>
     </aside>
 </template>

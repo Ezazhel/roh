@@ -4,8 +4,11 @@ import { useDynastyStore } from "@/stores/dynasty";
 import { useMinerStore } from "@/stores/miner";
 import { usePeasantStore } from "@/stores/peasant";
 import { useResourcesStore } from "@/stores/resources";
+import { useSettingsStore } from "@/stores/settings";
+import { NOTATIONS } from "@/utils/format";
 
 const SAVE_KEY = 'legacies-save';
+const SETTINGS_KEY = 'legacies-settings';
 const SAVE_VERSION = 3;
 const AUTOSAVE_INTERVAL = 10_000;
 
@@ -18,14 +21,78 @@ interface SaveFile {
     stores: Record<string, unknown>,
 }
 
-export function saveGame(pinia: Pinia) {
+/** Set before reloading on import, so the page does not save the old game over the new one. */
+let savingSuspended = false;
+
+function buildSaveFile(pinia: Pinia): SaveFile {
     const stores: Record<string, unknown> = {};
     for (const useStore of SAVED_STORES) {
         const store = useStore(pinia);
         stores[store.$id] = store.$state;
     }
-    const file: SaveFile = { version: SAVE_VERSION, savedAt: Date.now(), stores };
+    return { version: SAVE_VERSION, savedAt: Date.now(), stores };
+}
+
+/** @returns When the game was saved, null when saving is suspended */
+export function saveGame(pinia: Pinia): number | null {
+    if (savingSuspended) return null;
+    const file = buildSaveFile(pinia);
     localStorage.setItem(SAVE_KEY, JSON.stringify(file));
+    return file.savedAt;
+}
+
+/** UTF-8 safe base64, so names with accents survive the export. */
+function toBase64(text: string): string {
+    let binary = '';
+    for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
+    return btoa(binary);
+}
+
+function fromBase64(base64: string): string {
+    const binary = atob(base64);
+    return new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)));
+}
+
+/** The current game as a text code the player can keep or move to another browser. */
+export function exportSave(pinia: Pinia): string {
+    return toBase64(JSON.stringify(buildSaveFile(pinia)));
+}
+
+export type ImportResult = { ok: true } | { ok: false, error: string };
+
+/**
+ * Checks an exported code and stores it as the save. The caller then reloads the page.
+ * Offline time starts from the import, not from the export, so an old code gives no free progress.
+ */
+export function importSave(code: string): ImportResult {
+    let file: SaveFile;
+    try {
+        const text = code.trim();
+        file = JSON.parse(text.startsWith('{') ? text : fromBase64(text)) as SaveFile;
+    } catch {
+        return { ok: false, error: "Ce code n'est pas une sauvegarde valide." };
+    }
+    if (typeof file !== 'object' || file === null || typeof file.stores !== 'object') {
+        return { ok: false, error: "Ce code n'est pas une sauvegarde valide." };
+    }
+    if (file.version !== SAVE_VERSION) {
+        return { ok: false, error: `Cette sauvegarde vient d'une autre version du jeu (${file.version}, attendue ${SAVE_VERSION}).` };
+    }
+    savingSuspended = true;
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...file, savedAt: Date.now() }));
+    return { ok: true };
+}
+
+export function loadSettings(pinia: Pinia) {
+    const settings = useSettingsStore(pinia);
+    try {
+        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as { notation?: string };
+        const notation = NOTATIONS.find((option) => option.id === saved.notation);
+        if (notation) settings.notation = notation.id;
+    } catch {
+        // Corrupted settings: keep the defaults.
+    }
+    settings.$subscribe((_mutation, state) => localStorage.setItem(SETTINGS_KEY, JSON.stringify(state)));
 }
 
 /**

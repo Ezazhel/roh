@@ -5,7 +5,7 @@ import router from './router'
 import App from './App.vue'
 
 import { catchUp, registerSystem, startGameLoop } from './core/gameLoop'
-import { loadGame, startAutosave } from './core/save'
+import { loadGame, loadSettings, startAutosave } from './core/save'
 import { farmSystem } from './systems/farm'
 import { minerSystem } from './systems/miner'
 
@@ -20,6 +20,7 @@ app.use(router)
 registerSystem(farmSystem)
 registerSystem(minerSystem)
 
+loadSettings(pinia)
 const offlineSeconds = loadGame(pinia)
 catchUp(offlineSeconds)
 

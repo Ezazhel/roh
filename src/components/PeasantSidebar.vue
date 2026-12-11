@@ -10,7 +10,9 @@ import { useResourcesStore } from '@/stores/resources';
 import { useDynastyStore } from '@/stores/dynasty';
 import PeasantUpgrades from './PeasantUpgrades.vue';
 import ProgressBar from './ProgressBar.vue';
+import SettingsButton from './SettingsButton.vue';
 import SidebarMenu from './SidebarMenu.vue';
+import { useFormat } from '@/composables/useFormat';
 import type { SidebarTab } from './sidebarMenu';
 
 const TABS: SidebarTab<'seeds' | 'upgrades' | 'stats'>[] = [
@@ -22,6 +24,7 @@ const TABS: SidebarTab<'seeds' | 'upgrades' | 'stats'>[] = [
 const peasant = usePeasantStore();
 const resources = useResourcesStore();
 const dynasty = useDynastyStore();
+const format = useFormat();
 
 const level = (seedId: string) => masteryLevel(peasant.farm, seedId);
 const exp = (seedId: string) => peasant.farm.mastery[seedId]?.exp ?? 0;
@@ -85,7 +88,7 @@ const bonuses = computed(() => farmBonusLines(modifiers.value));
                     </span>
                 </span>
                 <span class="text-xs text-gray-600">
-                    {{ harvestYield(seed, level(seed.id), modifiers).toFixed(2) }} graines en {{ growthTime(seed, modifiers).toFixed(1) }} s
+                    {{ format(harvestYield(seed, level(seed.id), modifiers)) }} graines en {{ format(growthTime(seed, modifiers)) }} s
                     <template v-if="goldenSeedChance(modifiers) > 0">({{ (Math.round(goldenSeedChance(modifiers) * 1000) / 10).toLocaleString('fr-FR') }} % dorée)</template>
                 </span>
                 <ProgressBar :progress="exp(seed.id) / seed.expToNextLevel(level(seed.id))" />
@@ -95,12 +98,15 @@ const bonuses = computed(() => farmBonusLines(modifiers.value));
                 :disabled="resources.seeds < seed.unlockCost"
                 @click="peasant.unlockSeed(seed.id)">
                 <span class="font-bold">Graine {{ seed.name }}</span>
-                <span class="block text-xs">Débloquer : {{ seed.unlockCost }} graines</span>
+                <span class="block text-xs">Débloquer : {{ format(seed.unlockCost) }} graines</span>
             </button>
         </template>
       </template>
       <template #upgrades>
         <PeasantUpgrades />
+      </template>
+      <template #footer>
+        <SettingsButton />
       </template>
       <template #stats>
         <section class="rounded-sm border border-gray-900 bg-white p-2 text-sm flex flex-col gap-1" aria-labelledby="farm-bonus-title">

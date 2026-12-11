@@ -2,10 +2,12 @@
 import { onUnmounted, reactive } from 'vue';
 import { usePeasantStore } from '@/stores/peasant';
 import ProgressBar from './ProgressBar.vue';
+import { useFormat } from '@/composables/useFormat';
 
 defineProps<{ passive?: boolean }>();
 
 const peasant = usePeasantStore();
+const format = useFormat();
 
 /** How long a cell stays golden after a golden seed, in milliseconds. */
 const GOLDEN_FLASH = 1500;
@@ -46,7 +48,7 @@ onUnmounted(() => timers.forEach((timer) => clearTimeout(timer)));
                 @click="onCellClick(cellIndex)">
                 <template v-if="goldenCells.has(cellIndex)">
                     <span class="text-sm font-bold text-yellow-900" role="status">Graine dorée !</span>
-                    <span class="text-xs font-bold text-yellow-900">+{{ goldenCells.get(cellIndex)!.toFixed(2) }} graines</span>
+                    <span class="text-xs font-bold text-yellow-900">+{{ format(goldenCells.get(cellIndex)!) }} graines</span>
                 </template>
                 <template v-else>
                     <span class="text-2xl font-bold">{{ cell?.seedId }}</span>

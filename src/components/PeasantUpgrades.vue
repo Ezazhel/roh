@@ -3,10 +3,11 @@ import { UPGRADES } from '@/core/data/upgrades';
 import { isMaxed, nextCost, upgradeLevel } from '@/core/peasant/upgrades';
 import { usePeasantStore } from '@/stores/peasant';
 import { useResourcesStore } from '@/stores/resources';
-import { formatAmount } from '@/utils/format';
+import { useFormat } from '@/composables/useFormat';
 
 const peasant = usePeasantStore();
 const resources = useResourcesStore();
+const format = useFormat();
 
 const level = (id: string) => upgradeLevel(peasant.farm.upgrades, id);
 const cost = (id: string) => nextCost(peasant.farm.upgrades, id);
@@ -27,7 +28,7 @@ const cost = (id: string) => nextCost(peasant.farm.upgrades, id);
             <button class="mt-1 px-3 py-1 rounded-sm font-bold bg-amber-300 border border-amber-500 disabled:opacity-50"
                 :disabled="resources.seeds < (cost(upgrade.id) ?? Infinity)"
                 @click="peasant.buyUpgrade(upgrade.id)">
-                Améliorer : {{ formatAmount(cost(upgrade.id) ?? 0) }} graines
+                Améliorer : {{ format(cost(upgrade.id) ?? 0) }} graines
             </button>
         </template>
         <span v-else class="text-xs font-bold text-green-700">Niveau maximum</span>
