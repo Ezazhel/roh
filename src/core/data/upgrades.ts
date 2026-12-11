@@ -3,9 +3,17 @@ import type { Modifier } from "@/core/stats";
 import { formatAmount, formatPercent as percent } from "@/utils/format";
 import { WATERING_BASE } from "./watering";
 
+/** Another upgrade bought up to a level. More kinds (mastery, seeds…) can join this union. */
+export interface UpgradeRequirement {
+    upgrade: string;
+    level: number;
+}
+
 export interface UpgradeDef {
     id: string;
     name: string;
+    /** Hidden until every requirement is met; once revealed it stays visible. */
+    requires?: UpgradeRequirement[];
     /** undefined: no maximum */
     maxLevel?: number;
     /** Seeds to go from `level` to `level + 1` */
@@ -35,6 +43,16 @@ export const UPGRADES: UpgradeDef[] = [
         cost: (level) => Math.round(5 * COST_RATE ** level),
         modifiers: (level) => [{ stat: 'harvestYield', mult: 0.05 * level }],
         effect: (level) => `+${percent(0.05 * level)} de graines par récolte`,
+    },
+    {
+        id: 'baseYield',
+        name: 'Semences vigoureuses',
+        requires: [{ upgrade: 'seedYield', level: 5 }],
+        maxLevel: 5,
+        // +1 base seed is +50 % on an A harvest: priced well above Gain de graines.
+        cost: (level) => 50 * 2 ** level,
+        modifiers: (level) => [{ stat: 'harvestYield', flat: level }],
+        effect: (level) => `+${level} graine${level > 1 ? 's' : ''} de base par récolte`,
     },
     {
         id: 'growthSpeed',

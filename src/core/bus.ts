@@ -1,0 +1,28 @@
+/** Events the game emits; systems listen to react (unlocks, achievements later…). */
+export interface GameEvents {
+    upgradeBought: { id: string, level: number };
+}
+
+type Handler<T> = (payload: T) => void;
+
+/** A minimal typed event bus. No Vue: core and systems can use it alike. */
+export function createBus<Events extends object>() {
+    const handlers = new Map<keyof Events, Set<Handler<never>>>();
+    return {
+        /** @returns A function that removes the handler */
+        on<K extends keyof Events>(type: K, handler: Handler<Events[K]>): () => void {
+            const set = handlers.get(type) ?? new Set();
+            handlers.set(type, set);
+            set.add(handler as Handler<never>);
+            return () => set.delete(handler as Handler<never>);
+        },
+        emit<K extends keyof Events>(type: K, payload: Events[K]) {
+            for (const handler of handlers.get(type) ?? []) (handler as Handler<Events[K]>)(payload);
+        },
+    };
+}
+
+export type Bus<Events extends object> = ReturnType<typeof createBus<Events>>;
+
+/** The game's bus. */
+export const gameBus = createBus<GameEvents>();

@@ -1,7 +1,8 @@
 import { defineStore } from "pinia";
 import { createFarm, farmModifiers, harvest, plant, unlockSeed, type Farm, type HarvestResult } from "@/core/peasant/farm";
 import { pour, refillCan, wateringStats, type WateringStats } from "@/core/peasant/watering";
-import { buyUpgrade } from "@/core/peasant/upgrades";
+import { buyUpgrade, upgradeLevel } from "@/core/peasant/upgrades";
+import { gameBus } from "@/core/bus";
 import { useDynastyStore } from "./dynasty";
 import { useResourcesStore } from "./resources";
 
@@ -36,7 +37,8 @@ export const usePeasantStore = defineStore('peasant', {
             return null;
         },
         buyUpgrade(upgradeId: string) {
-            buyUpgrade(this.farm.upgrades, useResourcesStore(), upgradeId);
+            if (!buyUpgrade(this.farm.upgrades, useResourcesStore(), upgradeId)) return;
+            gameBus.emit('upgradeBought', { id: upgradeId, level: upgradeLevel(this.farm.upgrades, upgradeId) });
         },
         /** One stroke of the watering can over a cell. */
         water(index: number) {

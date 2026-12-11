@@ -30,6 +30,25 @@ export function buyUpgrade(levels: UpgradeLevels, wallet: SeedWallet, id: string
     return true;
 }
 
+export function requirementsMet(upgrade: UpgradeDef, levels: UpgradeLevels): boolean {
+    return (upgrade.requires ?? []).every((requirement) => upgradeLevel(levels, requirement.upgrade) >= requirement.level);
+}
+
+/** Shown in the upgrade list: no requirement, or revealed once. */
+export function isRevealed(upgrade: UpgradeDef, revealed: readonly string[]): boolean {
+    return !upgrade.requires?.length || revealed.includes(upgrade.id);
+}
+
+/**
+ * Reveals every hidden upgrade whose requirements are now met.
+ * @returns The ids revealed by this call
+ */
+export function revealUpgrades(levels: UpgradeLevels, revealed: string[]): string[] {
+    const newly = UPGRADES.filter((upgrade) => !isRevealed(upgrade, revealed) && requirementsMet(upgrade, levels)).map((upgrade) => upgrade.id);
+    revealed.push(...newly);
+    return newly;
+}
+
 export function upgradeModifiers(levels: UpgradeLevels): Modifier[] {
     return UPGRADES.flatMap((upgrade) => {
         const level = upgradeLevel(levels, upgrade.id);

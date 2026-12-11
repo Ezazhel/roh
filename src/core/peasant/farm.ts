@@ -24,6 +24,8 @@ export interface Farm {
     /** Seeds harvested by this generation's peasant, golden seeds included: they make the inheritance */
     harvested: number;
     upgrades: UpgradeLevels;
+    /** Upgrades with requirements that have been shown; they stay shown */
+    revealedUpgrades: string[];
     /** The ground of each cell, parallel to grid */
     soil: Soil[];
     wateringCan: WateringCan;
@@ -44,6 +46,7 @@ export function createFarm(size: number): Farm {
         planted: {},
         harvested: 0,
         upgrades: {},
+        revealedUpgrades: [],
         soil: Array.from({ length: size * size }, newSoil),
         wateringCan: { water: WATERING_BASE.waterCanMax },
         rng: createRng(),
