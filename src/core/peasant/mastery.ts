@@ -43,16 +43,20 @@ export function yieldMultiplier(level: number, modifiers: readonly Modifier[] = 
     return 1 + level * computeStat(MASTERY_YIELD_BONUS, 'masteryYieldBonus', modifiers);
 }
 
+/** Shortest growth time, whatever the reductions add up to. */
+export const MIN_GROWTH_TIME = 1;
+
 /** Growth time in seconds. */
 export function growthTime(seed: SeedDef, modifiers: readonly Modifier[] = []): number {
-    return computeStat(seed.growthTime, 'growthTime', modifiers);
+    return Math.max(computeStat(seed.growthTime, 'growthTime', modifiers), MIN_GROWTH_TIME);
 }
 
-/** Seeds given by an active harvest, without the double harvest. */
+/** Seeds given by an active harvest, before a golden seed doubles it. */
 export function harvestYield(seed: SeedDef, level: number, modifiers: readonly Modifier[] = []): number {
     return computeStat(seed.harvestYield, 'harvestYield', modifiers) * yieldMultiplier(level, modifiers);
 }
 
-export function doubleHarvestChance(modifiers: readonly Modifier[] = []): number {
-    return Math.min(computeStat(0, 'doubleHarvestChance', modifiers), 1);
+/** Chance that a harvest gives a golden seed, which doubles the seeds received. */
+export function goldenSeedChance(modifiers: readonly Modifier[] = []): number {
+    return Math.min(computeStat(0, 'goldenSeedChance', modifiers), 1);
 }

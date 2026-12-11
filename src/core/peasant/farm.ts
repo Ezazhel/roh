@@ -1,7 +1,8 @@
 import { getSeed, PLANT_COST, SEEDS } from "@/core/data/seeds";
 import { createRng, nextRandom, type Rng } from "@/core/rng";
 import type { Modifier } from "@/core/stats";
-import { addExp, doubleHarvestChance, growthTime, harvestYield, newMastery, reachedMilestones, type Mastery } from "./mastery";
+import { upgradeModifiers, type UpgradeLevels } from "./upgrades";
+import { addExp, goldenSeedChance, growthTime, harvestYield, newMastery, reachedMilestones, type Mastery } from "./mastery";
 
 export interface Cell {
     seedId: string;
@@ -18,7 +19,8 @@ export interface Farm {
     mastery: Record<string, Mastery>;
     /** Seeds planted since the start of the dynasty, by seed id: they drive the passive farm */
     planted: Record<string, number>;
-    /** Rolls for the double harvest, on harvest only (a player action, never per frame) */
+    upgrades: UpgradeLevels;
+    /** Rolls for the golden seed, on harvest only (a player action, never per frame) */
     rng: Rng;
 }
 
@@ -39,6 +41,7 @@ export function createFarm(size: number): Farm {
         unlocked: ['A'],
         mastery: {},
         planted: {},
+        upgrades: {},
         rng: createRng(),
     };
 }
@@ -51,9 +54,10 @@ export function masteryLevel(farm: Farm, seedId: string): number {
     return farm.mastery[seedId]?.level ?? 0;
 }
 
-/** The milestones reached by every seed: they apply to every harvest of the farm. */
+/** The milestones reached by every seed, plus the upgrades: they apply to every harvest of the farm. */
 export function farmModifiers(farm: Farm): Modifier[] {
-    return SEEDS.flatMap((seed) => reachedMilestones(seed, masteryLevel(farm, seed.id)).flatMap((milestone) => milestone.modifiers));
+    const milestones = SEEDS.flatMap((seed) => reachedMilestones(seed, masteryLevel(farm, seed.id)).flatMap((milestone) => milestone.modifiers));
+    return [...milestones, ...upgradeModifiers(farm.upgrades)];
 }
 
 export function unlockSeed(farm: Farm, wallet: SeedWallet, seedId: string): boolean {
@@ -67,7 +71,8 @@ export function unlockSeed(farm: Farm, wallet: SeedWallet, seedId: string): bool
 
 export interface HarvestResult {
     seeds: number;
-    doubled: boolean;
+    /** A golden seed doubled the seeds received */
+    golden: boolean;
 }
 
 /** Harvests a grown cell: gives seeds and mastery, the cell becomes empty. */
@@ -78,11 +83,11 @@ export function harvest(farm: Farm, wallet: SeedWallet, index: number): HarvestR
     farm.grid[index] = null;
     if (!seed) return null;
     const modifiers = farmModifiers(farm);
-    const doubled = nextRandom(farm.rng) < doubleHarvestChance(modifiers);
-    const seeds = harvestYield(seed, masteryLevel(farm, seed.id), modifiers) * (doubled ? 2 : 1);
+    const golden = nextRandom(farm.rng) < goldenSeedChance(modifiers);
+    const seeds = harvestYield(seed, masteryLevel(farm, seed.id), modifiers) * (golden ? 2 : 1);
     wallet.seeds += seeds;
     addExp(getMastery(farm, seed.id), seed);
-    return { seeds, doubled };
+    return { seeds, golden };
 }
 
 /** Plants on an empty cell only: a grown cell has to be harvested first. */

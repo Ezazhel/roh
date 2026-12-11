@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getSeed, PLANT_COST } from '@/core/data/seeds';
 import { backfillPlanted, createFarm, farmModifiers, grow, harvest, passiveSeedsPerSecond, plant, unlockSeed } from '@/core/peasant/farm';
-import { addExp, doubleHarvestChance, growthTime, harvestYield } from '@/core/peasant/mastery';
+import { addExp, goldenSeedChance, growthTime, harvestYield } from '@/core/peasant/mastery';
 import { createRng } from '@/core/rng';
 import { computeStat } from '@/core/stats';
 
@@ -24,7 +24,7 @@ describe('farm', () => {
         expect(farm.grid[0]?.grown).toBe(false);
         grow(farm, 0.2);
         expect(farm.grid[0]?.grown).toBe(true);
-        expect(harvest(farm, wallet, 0)).toEqual({ seeds: 2, doubled: false });
+        expect(harvest(farm, wallet, 0)).toEqual({ seeds: 2, golden: false });
         expect(farm.grid[0]).toBeNull();
         expect(farm.mastery.A?.exp).toBe(1);
     });
@@ -85,18 +85,18 @@ describe('milestones apply to the whole farm', () => {
         expect(growthTime(seedB, farmModifiers(farm))).toBeCloseTo(9);
     });
 
-    it('A level 10 gives a 10 % double harvest', () => {
+    it('A level 10 gives a 5 % golden seed chance', () => {
         const farm = createFarm(2);
         farm.mastery.A = { level: 10, exp: 0 };
-        expect(doubleHarvestChance(farmModifiers(farm))).toBeCloseTo(0.1);
+        expect(goldenSeedChance(farmModifiers(farm))).toBeCloseTo(0.05);
         farm.rng = createRng(3);
-        let doubled = 0;
+        let golden = 0;
         for (let i = 0; i < 1000; i++) {
             farm.grid[0] = { seedId: 'A', progress: 1, grown: true };
-            if (harvest(farm, { seeds: 0 }, 0)?.doubled) doubled++;
+            if (harvest(farm, { seeds: 0 }, 0)?.golden) golden++;
         }
-        expect(doubled).toBeGreaterThan(60);
-        expect(doubled).toBeLessThan(140);
+        expect(golden).toBeGreaterThan(25);
+        expect(golden).toBeLessThan(75);
     });
 
     it('B gives +1 yield at 5 and +0.5 % per mastery level at 10, for A too', () => {

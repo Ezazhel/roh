@@ -1,0 +1,37 @@
+import { getUpgrade, UPGRADES, type UpgradeDef } from "@/core/data/upgrades";
+import type { Modifier } from "@/core/stats";
+import type { SeedWallet } from "./farm";
+
+/** Upgrade levels, by upgrade id. */
+export type UpgradeLevels = Record<string, number>;
+
+export function upgradeLevel(levels: UpgradeLevels, id: string): number {
+    return levels[id] ?? 0;
+}
+
+export function isMaxed(upgrade: UpgradeDef, level: number): boolean {
+    return upgrade.maxLevel !== undefined && level >= upgrade.maxLevel;
+}
+
+/** @returns The cost of the next level, null when the upgrade is maxed */
+export function nextCost(levels: UpgradeLevels, id: string): number | null {
+    const upgrade = getUpgrade(id);
+    if (!upgrade) return null;
+    const level = upgradeLevel(levels, id);
+    return isMaxed(upgrade, level) ? null : upgrade.cost(level);
+}
+
+export function buyUpgrade(levels: UpgradeLevels, wallet: SeedWallet, id: string): boolean {
+    const cost = nextCost(levels, id);
+    if (cost === null || wallet.seeds < cost) return false;
+    wallet.seeds -= cost;
+    levels[id] = upgradeLevel(levels, id) + 1;
+    return true;
+}
+
+export function upgradeModifiers(levels: UpgradeLevels): Modifier[] {
+    return UPGRADES.flatMap((upgrade) => {
+        const level = upgradeLevel(levels, upgrade.id);
+        return level > 0 ? upgrade.modifiers(level) : [];
+    });
+}

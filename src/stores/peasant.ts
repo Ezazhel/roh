@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { createFarm, harvest, plant, unlockSeed, type Farm } from "@/core/peasant/farm";
+import { buyUpgrade } from "@/core/peasant/upgrades";
 import { useDynastyStore } from "./dynasty";
 import { useResourcesStore } from "./resources";
 
@@ -25,6 +26,9 @@ export const usePeasantStore = defineStore('peasant', {
             const cell = this.farm.grid[index];
             if (cell?.grown) harvest(this.farm, wallet, index);
             else if (!cell && this.selectedSeedId) plant(this.farm, wallet, index, this.selectedSeedId);
+        },
+        buyUpgrade(upgradeId: string) {
+            buyUpgrade(this.farm.upgrades, useResourcesStore(), upgradeId);
         },
         unlockSeed(seedId: string) {
             unlockSeed(this.farm, useResourcesStore(), seedId);

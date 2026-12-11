@@ -3,11 +3,19 @@ import { SEEDS } from '@/core/data/seeds';
 import { GENERATION_THRESHOLD } from '@/core/generation';
 import { computed } from 'vue';
 import { farmModifiers, masteryLevel, passiveSeedsPerSecond } from '@/core/peasant/farm';
-import { doubleHarvestChance, growthTime, harvestYield, reachedMilestones } from '@/core/peasant/mastery';
+import { goldenSeedChance, growthTime, harvestYield, reachedMilestones } from '@/core/peasant/mastery';
 import { usePeasantStore } from '@/stores/peasant';
 import { useResourcesStore } from '@/stores/resources';
 import { useDynastyStore } from '@/stores/dynasty';
+import PeasantUpgrades from './PeasantUpgrades.vue';
 import ProgressBar from './ProgressBar.vue';
+import SidebarMenu from './SidebarMenu.vue';
+import type { SidebarTab } from './sidebarMenu';
+
+const TABS: SidebarTab<'seeds' | 'upgrades'>[] = [
+    { id: 'seeds', label: 'Graines', icon: '🌱' },
+    { id: 'upgrades', label: 'Améliorations', icon: '⬆️' },
+];
 
 const peasant = usePeasantStore();
 const resources = useResourcesStore();
@@ -35,7 +43,8 @@ const farmBonuses = computed(() => SEEDS.flatMap((seed) =>
 </script>
 
 <template>
-    <aside class="flex flex-col gap-2 p-4 bg-gray-100 min-h-full">
+    <SidebarMenu :tabs="TABS">
+      <template #seeds>
         <div class="rounded-sm border border-gray-900 bg-white p-2 text-sm">
             <template v-if="dynasty.activeJob === 'peasant'">
                 <div>Production passive si tu passes la main :</div>
@@ -83,7 +92,7 @@ const farmBonuses = computed(() => SEEDS.flatMap((seed) =>
                 </span>
                 <span class="text-xs text-gray-600">
                     {{ harvestYield(seed, level(seed.id), modifiers).toFixed(2) }} graines en {{ growthTime(seed, modifiers).toFixed(1) }} s
-                    <template v-if="doubleHarvestChance(modifiers) > 0">({{ Math.round(doubleHarvestChance(modifiers) * 100) }} % double)</template>
+                    <template v-if="goldenSeedChance(modifiers) > 0">({{ (Math.round(goldenSeedChance(modifiers) * 1000) / 10).toLocaleString('fr-FR') }} % dorée)</template>
                 </span>
                 <ProgressBar :progress="exp(seed.id) / seed.expToNextLevel(level(seed.id))" />
             </button>
@@ -95,5 +104,9 @@ const farmBonuses = computed(() => SEEDS.flatMap((seed) =>
                 <span class="block text-xs">Débloquer : {{ seed.unlockCost }} graines</span>
             </button>
         </template>
-    </aside>
+      </template>
+      <template #upgrades>
+        <PeasantUpgrades />
+      </template>
+    </SidebarMenu>
 </template>
