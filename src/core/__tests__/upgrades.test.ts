@@ -9,10 +9,14 @@ const seedA = getSeed('A')!;
 describe('upgrades', () => {
     it('costs seeds, more at each level', () => {
         const farm = createFarm(2);
-        const wallet = { seeds: 20 };
+        const wallet = { seeds: 5 };
         expect(buyUpgrade(farm.upgrades, wallet, 'seedYield')).toBe(true);
         expect(wallet.seeds).toBe(0);
-        expect(nextCost(farm.upgrades, 'seedYield')).toBe(32);
+        expect(nextCost(farm.upgrades, 'seedYield')).toBe(6); // 5 × 1.15
+        expect(nextCost(farm.upgrades, 'growthSpeed')).toBe(25);
+        expect(nextCost(farm.upgrades, 'goldenSeed')).toBe(100);
+        farm.upgrades.goldenSeed = 2;
+        expect(nextCost(farm.upgrades, 'goldenSeed')).toBe(10_000);
         expect(buyUpgrade(farm.upgrades, wallet, 'seedYield')).toBe(false);
     });
 
