@@ -17,8 +17,10 @@ export interface Farm {
     grid: (Cell | null)[];
     unlocked: string[];
     mastery: Record<string, Mastery>;
-    /** Seeds planted since the start of the dynasty, by seed id: they drive the passive farm */
+    /** Seeds planted since the start of the dynasty, by seed id */
     planted: Record<string, number>;
+    /** Seeds harvested by this generation's peasant, golden seeds included: they make the inheritance */
+    harvested: number;
     upgrades: UpgradeLevels;
     /** Rolls for the golden seed, on harvest only (a player action, never per frame) */
     rng: Rng;
@@ -28,12 +30,6 @@ export interface SeedWallet {
     seeds: number;
 }
 
-/**
- * Passive seeds per second, per planted seed and per second of its base growth time.
- * Slow seeds count more. 100 A planted (5 s each) give 1 seed every 2 minutes.
- */
-export const PASSIVE_RATE = 1 / 60_000;
-
 export function createFarm(size: number): Farm {
     return {
         size,
@@ -41,6 +37,7 @@ export function createFarm(size: number): Farm {
         unlocked: ['A'],
         mastery: {},
         planted: {},
+        harvested: 0,
         upgrades: {},
         rng: createRng(),
     };
@@ -86,6 +83,7 @@ export function harvest(farm: Farm, wallet: SeedWallet, index: number): HarvestR
     const golden = nextRandom(farm.rng) < goldenSeedChance(modifiers);
     const seeds = harvestYield(seed, masteryLevel(farm, seed.id), modifiers) * (golden ? 2 : 1);
     wallet.seeds += seeds;
+    farm.harvested += seeds;
     addExp(getMastery(farm, seed.id), seed);
     return { seeds, golden };
 }
@@ -109,19 +107,6 @@ export function grow(farm: Farm, deltaTime: number) {
         cell.progress = Math.min(cell.progress + deltaTime / growthTime(seed, modifiers), 1);
         if (cell.progress >= 1) cell.grown = true;
     }
-}
-
-/**
- * Seeds per second produced by a passive farm: a small trickle from every seed planted in the
- * dynasty, weighted by its base growth time. It does not depend on the grid or on mastery.
- */
-export function passiveSeedsPerSecond(farm: Farm): number {
-    let total = 0;
-    for (const [seedId, count] of Object.entries(farm.planted)) {
-        const seed = getSeed(seedId);
-        if (seed) total += count * seed.growthTime * PASSIVE_RATE;
-    }
-    return total;
 }
 
 /**

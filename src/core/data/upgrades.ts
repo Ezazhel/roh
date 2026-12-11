@@ -39,7 +39,7 @@ export const UPGRADES: UpgradeDef[] = [
         id: 'growthSpeed',
         name: 'Pousse rapide',
         // Same rate as the yield upgrade: speed is worth more as yield grows (seeds/s = yield × speed)
-        // and it also speeds up mastery and the planted count of the passive farm.
+        // and it also speeds up mastery.
         cost: (level) => Math.round(25 * COST_RATE ** level),
         modifiers: (level) => [{ stat: 'growthTime', mult: -growthReduction(level) }],
         effect: (level) => `-${percent(growthReduction(level))} de temps de pousse`,

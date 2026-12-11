@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { activeJob, advanceGeneration, canAdvance, createDynasty, isUnlocked, type Dynasty, type JobId } from "@/core/generation";
+import { usePeasantStore } from "./peasant";
 import { useResourcesStore } from "./resources";
 
 export const useDynastyStore = defineStore('dynasty', {
@@ -15,7 +16,7 @@ export const useDynastyStore = defineStore('dynasty', {
     },
     actions: {
         advanceGeneration() {
-            return advanceGeneration(this.dynasty, useResourcesStore());
+            return advanceGeneration(this.dynasty, useResourcesStore(), usePeasantStore().farm);
         },
     },
 });

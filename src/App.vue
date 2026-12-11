@@ -25,7 +25,7 @@ const TABS: { job: JobId, label: string }[] = [
             <button v-for="tab in TABS" :key="tab.job"
                 class="px-4 py-1 rounded-t-sm border border-b-0 border-gray-300 text-sm data-[active=true]:bg-gray-200 data-[active=true]:font-bold"
                 :data-active="view === tab.job" @click="view = tab.job">
-                {{ tab.label }}<span v-if="dynasty.activeJob !== tab.job" class="text-xs text-gray-500"> (passif)</span>
+                {{ tab.label }}<span v-if="dynasty.activeJob !== tab.job" class="text-xs text-gray-500"> (au repos)</span>
             </button>
             <span class="ml-auto self-center text-xs text-gray-500">Génération {{ dynasty.dynasty.generation }}</span>
         </nav>

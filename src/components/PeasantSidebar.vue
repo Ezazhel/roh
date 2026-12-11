@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { SEEDS } from '@/core/data/seeds';
-import { GENERATION_THRESHOLD } from '@/core/generation';
+import { GENERATION_THRESHOLD, INHERITANCE_RATE, inheritedSeeds } from '@/core/generation';
 import { computed } from 'vue';
-import { farmModifiers, masteryLevel, passiveSeedsPerSecond } from '@/core/peasant/farm';
+import { farmModifiers, masteryLevel } from '@/core/peasant/farm';
 import { goldenSeedChance, growthTime, harvestYield } from '@/core/peasant/mastery';
 import { farmBonusLines } from '@/core/peasant/bonuses';
 import { usePeasantStore } from '@/stores/peasant';
@@ -13,6 +13,7 @@ import ProgressBar from './ProgressBar.vue';
 import SettingsPanel from './SettingsPanel.vue';
 import SidebarMenu from './SidebarMenu.vue';
 import { useFormat } from '@/composables/useFormat';
+import { formatPercent } from '@/utils/format';
 import type { SidebarTab } from './sidebarMenu';
 
 const TABS: SidebarTab<'seeds' | 'upgrades' | 'stats' | 'settings'>[] = [
@@ -29,15 +30,6 @@ const format = useFormat();
 
 const level = (seedId: string) => masteryLevel(peasant.farm, seedId);
 const exp = (seedId: string) => peasant.farm.mastery[seedId]?.exp ?? 0;
-/** "1 graine toutes les 2 min 05 s" reads better than 0.008 graines/s. */
-const passiveText = computed(() => {
-    const perSecond = passiveSeedsPerSecond(peasant.farm);
-    if (perSecond <= 0) return dynasty.activeJob === 'peasant' ? 'Rien : chaque graine plantée la nourrit' : 'Rien : aucune graine plantée';
-    const seconds = Math.round(1 / perSecond);
-    if (seconds < 60) return `1 graine toutes les ${seconds} s`;
-    const rest = seconds % 60;
-    return `1 graine toutes les ${Math.floor(seconds / 60)} min${rest ? ` ${String(rest).padStart(2, '0')} s` : ''}`;
-});
 const plantedText = computed(() => {
     const parts = SEEDS.filter((seed) => peasant.farm.planted[seed.id]).map((seed) => `${seed.name} : ${peasant.farm.planted[seed.id]}`);
     return parts.length ? `Graines plantées : ${parts.join(', ')}` : '';
@@ -52,9 +44,12 @@ const bonuses = computed(() => farmBonusLines(modifiers.value));
       <template #seeds>
         <div class="rounded-sm border border-gray-900 bg-white p-2 text-sm">
             <template v-if="dynasty.activeJob === 'peasant'">
-                <div>Production passive si tu passes la main :</div>
-                <div class="font-bold">{{ passiveText }}</div>
-                <div class="text-xs text-gray-600">{{ plantedText }}</div>
+                <div>Héritage si tu passes la main :</div>
+                <div class="font-bold">{{ format(inheritedSeeds(peasant.farm)) }} graines</div>
+                <div class="text-xs text-gray-600">
+                    {{ formatPercent(INHERITANCE_RATE) }} des {{ format(peasant.farm.harvested) }} graines récoltées.
+                    Les graines en main sont perdues.
+                </div>
                 <button class="mt-2 w-full px-3 py-2 rounded-sm font-bold bg-amber-300 border border-amber-500 disabled:opacity-50"
                     :disabled="!dynasty.canAdvance" @click="dynasty.advanceGeneration()">
                     Passer la main
@@ -62,8 +57,8 @@ const bonuses = computed(() => farmBonusLines(modifiers.value));
                 </button>
             </template>
             <template v-else>
-                <div>Ferme passive</div>
-                <div class="font-bold">{{ passiveText }}</div>
+                <div class="font-bold">Ferme au repos</div>
+                <div class="text-xs text-gray-600">Elle ne produit plus rien depuis que le paysan a passé la main.</div>
                 <div class="text-xs text-gray-600">{{ plantedText }}</div>
             </template>
         </div>
