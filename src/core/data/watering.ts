@@ -5,7 +5,7 @@
  */
 export const WATERING_BASE = {
     /** Water the can holds */
-    waterCanMax: 1,
+    waterCanMax: 3,
     /** Water added per click on Remplir */
     waterCanRefill: 0.15,
     /** Wetness poured per stroke over a cell: 20 strokes wet a dry soil */

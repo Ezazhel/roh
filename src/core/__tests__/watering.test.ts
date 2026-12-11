@@ -72,9 +72,9 @@ describe('watering', () => {
         const can = { water: 0 };
         refillCan(can, base);
         expect(can.water).toBeCloseTo(0.15);
-        can.water = 0.95;
+        can.water = 2.95;
         refillCan(can, base);
-        expect(can.water).toBe(1);
+        expect(can.water).toBe(3);
     });
 
     it('wet soil: -25 % growth time and +1 seed per harvest', () => {
