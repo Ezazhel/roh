@@ -20,3 +20,19 @@ export function computeStat(base: number, stat: string, modifiers: readonly Modi
     }
     return (base + flat) * (1 + mult);
 }
+
+export interface StatTotal {
+    flat: number;
+    mult: number;
+}
+
+/** Adds up the modifiers of each stat, whatever their source. */
+export function sumModifiers(modifiers: readonly Modifier[]): Record<string, StatTotal> {
+    const totals: Record<string, StatTotal> = {};
+    for (const modifier of modifiers) {
+        const total = (totals[modifier.stat] ??= { flat: 0, mult: 0 });
+        total.flat += modifier.flat ?? 0;
+        total.mult += modifier.mult ?? 0;
+    }
+    return totals;
+}

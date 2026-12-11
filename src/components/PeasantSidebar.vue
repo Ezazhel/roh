@@ -3,7 +3,8 @@ import { SEEDS } from '@/core/data/seeds';
 import { GENERATION_THRESHOLD } from '@/core/generation';
 import { computed } from 'vue';
 import { farmModifiers, masteryLevel, passiveSeedsPerSecond } from '@/core/peasant/farm';
-import { goldenSeedChance, growthTime, harvestYield, reachedMilestones } from '@/core/peasant/mastery';
+import { goldenSeedChance, growthTime, harvestYield } from '@/core/peasant/mastery';
+import { farmBonusLines } from '@/core/peasant/bonuses';
 import { usePeasantStore } from '@/stores/peasant';
 import { useResourcesStore } from '@/stores/resources';
 import { useDynastyStore } from '@/stores/dynasty';
@@ -12,9 +13,10 @@ import ProgressBar from './ProgressBar.vue';
 import SidebarMenu from './SidebarMenu.vue';
 import type { SidebarTab } from './sidebarMenu';
 
-const TABS: SidebarTab<'seeds' | 'upgrades'>[] = [
+const TABS: SidebarTab<'seeds' | 'upgrades' | 'stats'>[] = [
     { id: 'seeds', label: 'Graines', icon: '🌱' },
     { id: 'upgrades', label: 'Améliorations', icon: '⬆️' },
+    { id: 'stats', label: 'Stats', icon: '📊' },
 ];
 
 const peasant = usePeasantStore();
@@ -37,9 +39,8 @@ const plantedText = computed(() => {
     return parts.length ? `Graines plantées : ${parts.join(', ')}` : '';
 });
 const modifiers = computed(() => farmModifiers(peasant.farm));
-/** Milestones reached by any seed: they apply to the whole farm. */
-const farmBonuses = computed(() => SEEDS.flatMap((seed) =>
-    reachedMilestones(seed, level(seed.id)).map((milestone) => ({ seed, milestone }))));
+/** Every bonus of the farm, sources added up. */
+const bonuses = computed(() => farmBonusLines(modifiers.value));
 </script>
 
 <template>
@@ -61,13 +62,6 @@ const farmBonuses = computed(() => SEEDS.flatMap((seed) =>
                 <div class="font-bold">{{ passiveText }}</div>
                 <div class="text-xs text-gray-600">{{ plantedText }}</div>
             </template>
-        </div>
-        <div class="rounded-sm border border-gray-300 bg-white p-2 text-xs flex flex-col gap-1">
-            <b class="text-sm">Bonus de la ferme</b>
-            <span v-if="!farmBonuses.length" class="text-gray-500">Aucun : monte la maîtrise d'une graine pour débloquer ses paliers.</span>
-            <span v-for="bonus in farmBonuses" :key="`${bonus.seed.id}-${bonus.milestone.level}`" class="text-green-700">
-                ✓ {{ bonus.milestone.description }} <span class="text-gray-500">({{ bonus.seed.name }} niv. {{ bonus.milestone.level }})</span>
-            </span>
         </div>
         <template v-for="seed in SEEDS" :key="seed.id">
             <button v-if="peasant.farm.unlocked.includes(seed.id)"
@@ -107,6 +101,15 @@ const farmBonuses = computed(() => SEEDS.flatMap((seed) =>
       </template>
       <template #upgrades>
         <PeasantUpgrades />
+      </template>
+      <template #stats>
+        <section class="rounded-sm border border-gray-900 bg-white p-2 text-sm flex flex-col gap-1" aria-labelledby="farm-bonus-title">
+            <h2 id="farm-bonus-title" class="font-bold">Bonus</h2>
+            <ul v-if="bonuses.length" class="flex flex-col gap-1 text-xs text-green-700">
+                <li v-for="line in bonuses" :key="line">{{ line }}</li>
+            </ul>
+            <p v-else class="text-xs text-gray-500">Aucun : monte la maîtrise des graines ou achète des améliorations.</p>
+        </section>
       </template>
     </SidebarMenu>
 </template>

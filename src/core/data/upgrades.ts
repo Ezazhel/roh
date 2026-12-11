@@ -1,5 +1,6 @@
 import type { FarmStat } from "./seeds";
 import type { Modifier } from "@/core/stats";
+import { formatPercent as percent } from "@/utils/format";
 
 export interface UpgradeDef {
     id: string;
@@ -14,7 +15,6 @@ export interface UpgradeDef {
     effect: (level: number) => string;
 }
 
-const percent = (value: number) => `${(Math.round(value * 1000) / 10).toLocaleString('fr-FR')} %`;
 
 /** Growth time is divided by (1 + 10 % × level): each level helps a bit less than the one before. */
 const growthReduction = (level: number) => 1 - 1 / (1 + 0.1 * level);
