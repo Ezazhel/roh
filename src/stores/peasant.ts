@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
-import { createFarm, harvest, plant, unlockSeed, type Farm, type HarvestResult } from "@/core/peasant/farm";
+import { createFarm, farmModifiers, harvest, plant, unlockSeed, type Farm, type HarvestResult } from "@/core/peasant/farm";
+import { pour, refillCan, wateringStats, type WateringStats } from "@/core/peasant/watering";
 import { buyUpgrade } from "@/core/peasant/upgrades";
 import { useDynastyStore } from "./dynasty";
 import { useResourcesStore } from "./resources";
@@ -15,6 +16,9 @@ export const usePeasantStore = defineStore('peasant', {
         farm: createFarm(2),
         selectedSeedId: 'A',
     }),
+    getters: {
+        wateringStats: (state): WateringStats => wateringStats(farmModifiers(state.farm)),
+    },
     actions: {
         selectSeed(seedId: string) {
             this.selectedSeedId = this.selectedSeedId === seedId ? null : seedId;
@@ -33,6 +37,16 @@ export const usePeasantStore = defineStore('peasant', {
         },
         buyUpgrade(upgradeId: string) {
             buyUpgrade(this.farm.upgrades, useResourcesStore(), upgradeId);
+        },
+        /** One stroke of the watering can over a cell. */
+        water(index: number) {
+            const soil = this.farm.soil[index];
+            if (!soil || useDynastyStore().activeJob !== 'peasant') return;
+            pour(soil, this.farm.wateringCan, this.wateringStats);
+        },
+        refillCan() {
+            if (useDynastyStore().activeJob !== 'peasant') return;
+            refillCan(this.farm.wateringCan, this.wateringStats);
         },
         unlockSeed(seedId: string) {
             unlockSeed(this.farm, useResourcesStore(), seedId);

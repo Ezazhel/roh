@@ -20,6 +20,26 @@ const DESCRIPTIONS: { stat: FarmStat, describe: (total: StatTotal) => string[] }
         describe: ({ mult }) => (mult ? [`${formatPercent(mult)} de temps de pousse`] : []),
     },
     {
+        stat: 'wetSoilGains',
+        describe: ({ flat, mult }) => (flat || mult ? [`+${formatPercent(flat + mult)} de vitesse sur terre mouillée`] : []),
+    },
+    {
+        stat: 'soilDryRate',
+        describe: ({ mult }) => (mult ? [`${formatPercent(mult)} d'assèchement de la terre`] : []),
+    },
+    {
+        stat: 'waterCanRefill',
+        describe: ({ flat }) => (flat ? [`+${formatAmount(flat)} d'eau par remplissage`] : []),
+    },
+    {
+        stat: 'waterCanMax',
+        describe: ({ flat }) => (flat ? [`+${formatAmount(flat)} de capacité d'arrosoir`] : []),
+    },
+    {
+        stat: 'waterCanConsumption',
+        describe: ({ mult }) => (mult ? [`${formatPercent(mult)} d'eau consommée`] : []),
+    },
+    {
         stat: 'goldenSeedChance',
         describe: ({ flat }) => (flat ? [`${formatPercent(flat)} de chance de graine dorée`] : []),
     },

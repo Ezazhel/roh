@@ -1,6 +1,7 @@
 import type { FarmStat } from "./seeds";
 import type { Modifier } from "@/core/stats";
-import { formatPercent as percent } from "@/utils/format";
+import { formatAmount, formatPercent as percent } from "@/utils/format";
+import { WATERING_BASE } from "./watering";
 
 export interface UpgradeDef {
     id: string;
@@ -24,8 +25,8 @@ export interface UpgradeDef {
  */
 const COST_RATE = 1.15;
 
-/** Growth time is divided by (1 + 10 % × level): each level helps a bit less than the one before. */
-const growthReduction = (level: number) => 1 - 1 / (1 + 0.1 * level);
+/** Seconds a full soil takes to dry when it loses `reduction` less wetness per second. */
+const dryingSeconds = (reduction: number) => WATERING_BASE.soilWaterMax / (WATERING_BASE.soilDryRate * (1 - reduction));
 
 export const UPGRADES: UpgradeDef[] = [
     {
@@ -38,11 +39,11 @@ export const UPGRADES: UpgradeDef[] = [
     {
         id: 'growthSpeed',
         name: 'Pousse rapide',
-        // Same rate as the yield upgrade: speed is worth more as yield grows (seeds/s = yield × speed)
-        // and it also speeds up mastery.
-        cost: (level) => Math.round(25 * COST_RATE ** level),
-        modifiers: (level) => [{ stat: 'growthTime', mult: -growthReduction(level) }],
-        effect: (level) => `-${percent(growthReduction(level))} de temps de pousse`,
+        maxLevel: 5,
+        // ×4 per level: a short, steep upgrade; watering is the main way to speed crops up.
+        cost: (level) => 25 * 4 ** level,
+        modifiers: (level) => [{ stat: 'growthTime', mult: -0.05 * level }],
+        effect: (level) => `-${percent(0.05 * level)} de temps de pousse`,
     },
     {
         id: 'goldenSeed',
@@ -52,6 +53,21 @@ export const UPGRADES: UpgradeDef[] = [
         cost: (level) => 100 * 10 ** level,
         modifiers: (level) => [{ stat: 'goldenSeedChance', flat: 0.005 * level }],
         effect: (level) => `${percent(0.005 * level)} de chance de graine dorée (récolte doublée)`,
+    },
+    {
+        id: 'canRefill',
+        name: 'Remplissage',
+        cost: (level) => Math.round(10 * COST_RATE ** level),
+        modifiers: (level) => [{ stat: 'waterCanRefill', flat: 0.05 * level }],
+        effect: (level) => `+${formatAmount(0.05 * level)} d'eau par remplissage`,
+    },
+    {
+        id: 'wetSoil',
+        name: 'Terre humide',
+        maxLevel: 5,
+        cost: (level) => Math.round(20 * COST_RATE ** level),
+        modifiers: (level) => [{ stat: 'soilDryRate', mult: -0.1 * level }],
+        effect: (level) => `La terre sèche ${percent(0.1 * level)} moins vite (${formatAmount(dryingSeconds(0.1 * level))} s)`,
     },
 ];
 

@@ -3,6 +3,7 @@ import { getSeed } from '@/core/data/seeds';
 import { createFarm, farmModifiers } from '@/core/peasant/farm';
 import { goldenSeedChance, growthTime, harvestYield, MIN_GROWTH_TIME } from '@/core/peasant/mastery';
 import { buyUpgrade, nextCost } from '@/core/peasant/upgrades';
+import { dryingTime, wateringStats } from '@/core/peasant/watering';
 
 const seedA = getSeed('A')!;
 
@@ -26,13 +27,30 @@ describe('upgrades', () => {
         expect(harvestYield(seedA, 0, farmModifiers(farm))).toBeCloseTo(2.4);
     });
 
-    it('growth speed: diminishing returns, never under the minimum', () => {
+    it('growth speed: -5 % per level, 5 levels, costs ×4', () => {
         const farm = createFarm(2);
-        farm.upgrades.growthSpeed = 10;
-        expect(growthTime(seedA, farmModifiers(farm))).toBeCloseTo(2.5); // 5 s / (1 + 10 × 10 %)
-        farm.upgrades.growthSpeed = 1000;
+        const costs = [];
+        for (let level = 0; level < 5; level++) {
+            costs.push(nextCost(farm.upgrades, 'growthSpeed'));
+            farm.upgrades.growthSpeed = level + 1;
+        }
+        expect(costs).toEqual([25, 100, 400, 1600, 6400]);
+        expect(nextCost(farm.upgrades, 'growthSpeed')).toBeNull();
+        expect(growthTime(seedA, farmModifiers(farm))).toBeCloseTo(11.25); // 15 s × (1 - 25 %)
+        farm.upgrades.growthSpeed = 50; // old save, before the cap: counts as level 5
+        expect(growthTime(seedA, farmModifiers(farm))).toBeCloseTo(11.25);
         farm.mastery.A = { level: 5, exp: 0 };
-        expect(growthTime(seedA, farmModifiers(farm))).toBe(MIN_GROWTH_TIME);
+        farm.upgrades.growthSpeed = 5;
+        expect(growthTime(seedA, [...farmModifiers(farm), { stat: 'growthTime', mult: -1 }])).toBe(MIN_GROWTH_TIME);
+    });
+
+    it('watering upgrades: more water per refill, slower drying', () => {
+        const farm = createFarm(2);
+        farm.upgrades = { canRefill: 2, wetSoil: 5 };
+        const stats = wateringStats(farmModifiers(farm));
+        expect(stats.waterCanRefill).toBeCloseTo(0.25);
+        expect(dryingTime(stats)).toBeCloseTo(30);
+        expect(nextCost(farm.upgrades, 'wetSoil')).toBeNull();
     });
 
     it('golden seed: +0.5 % per level, 10 levels at most, stacks with the A milestone', () => {

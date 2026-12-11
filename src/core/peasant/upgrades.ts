@@ -5,8 +5,9 @@ import type { SeedWallet } from "./farm";
 /** Upgrade levels, by upgrade id. */
 export type UpgradeLevels = Record<string, number>;
 
+/** Levels above the maximum (saves made before a cap was added) count as the maximum. */
 export function upgradeLevel(levels: UpgradeLevels, id: string): number {
-    return levels[id] ?? 0;
+    return Math.min(levels[id] ?? 0, getUpgrade(id)?.maxLevel ?? Infinity);
 }
 
 export function isMaxed(upgrade: UpgradeDef, level: number): boolean {

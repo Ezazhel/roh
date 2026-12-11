@@ -5,6 +5,7 @@ import { computed } from 'vue';
 import { farmModifiers, masteryLevel } from '@/core/peasant/farm';
 import { goldenSeedChance, growthTime, harvestYield } from '@/core/peasant/mastery';
 import { farmBonusLines } from '@/core/peasant/bonuses';
+import { dryingTime } from '@/core/peasant/watering';
 import { usePeasantStore } from '@/stores/peasant';
 import { useResourcesStore } from '@/stores/resources';
 import { useDynastyStore } from '@/stores/dynasty';
@@ -108,6 +109,18 @@ const bonuses = computed(() => farmBonusLines(modifiers.value));
                 <li v-for="line in bonuses" :key="line">{{ line }}</li>
             </ul>
             <p v-else class="text-xs text-gray-500">Aucun : monte la maîtrise des graines ou achète des améliorations.</p>
+        </section>
+        <section class="rounded-sm border border-gray-900 bg-white p-2 text-sm flex flex-col gap-1" aria-labelledby="farm-watering-title">
+            <h2 id="farm-watering-title" class="font-bold">Arrosage</h2>
+            <dl class="grid grid-cols-[1fr_auto] gap-x-2 gap-y-1 text-xs">
+                <dt>Arrosoir</dt><dd class="text-right tabular-nums">{{ format(peasant.wateringStats.waterCanMax) }}</dd>
+                <dt>Remplissage</dt><dd class="text-right tabular-nums">+{{ format(peasant.wateringStats.waterCanRefill) }}</dd>
+                <dt>Eau par passage</dt><dd class="text-right tabular-nums">{{ format(peasant.wateringStats.waterCanWetAmount) }}</dd>
+                <dt>Eau par point d'humidité</dt><dd class="text-right tabular-nums">{{ format(peasant.wateringStats.waterCanConsumption) }}</dd>
+                <dt>Terre mouillée à</dt><dd class="text-right tabular-nums">{{ format(peasant.wateringStats.soilWaterMax) }}</dd>
+                <dt>Sèche en</dt><dd class="text-right tabular-nums">{{ format(dryingTime(peasant.wateringStats)) }} s</dd>
+                <dt>Pousse sur terre mouillée</dt><dd class="text-right tabular-nums">×{{ format(1 + peasant.wateringStats.wetSoilGains) }}</dd>
+            </dl>
         </section>
       </template>
       <template #settings>

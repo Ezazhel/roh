@@ -2,6 +2,8 @@ import { getSeed, PLANT_COST, SEEDS } from "@/core/data/seeds";
 import { createRng, nextRandom, type Rng } from "@/core/rng";
 import type { Modifier } from "@/core/stats";
 import { upgradeModifiers, type UpgradeLevels } from "./upgrades";
+import { newSoil, soilGrowthSpeed, wateringStats, type Soil, type WateringCan } from "./watering";
+import { WATERING_BASE } from "@/core/data/watering";
 import { addExp, goldenSeedChance, growthTime, harvestYield, newMastery, reachedMilestones, type Mastery } from "./mastery";
 
 export interface Cell {
@@ -22,6 +24,9 @@ export interface Farm {
     /** Seeds harvested by this generation's peasant, golden seeds included: they make the inheritance */
     harvested: number;
     upgrades: UpgradeLevels;
+    /** The ground of each cell, parallel to grid */
+    soil: Soil[];
+    wateringCan: WateringCan;
     /** Rolls for the golden seed, on harvest only (a player action, never per frame) */
     rng: Rng;
 }
@@ -39,6 +44,8 @@ export function createFarm(size: number): Farm {
         planted: {},
         harvested: 0,
         upgrades: {},
+        soil: Array.from({ length: size * size }, newSoil),
+        wateringCan: { water: WATERING_BASE.waterCanMax },
         rng: createRng(),
     };
 }
@@ -98,15 +105,18 @@ export function plant(farm: Farm, wallet: SeedWallet, index: number, seedId: str
     return true;
 }
 
+/** Crops grow; wet soil makes them grow faster. */
 export function grow(farm: Farm, deltaTime: number) {
     const modifiers = farmModifiers(farm);
-    for (const cell of farm.grid) {
-        if (!cell || cell.grown) continue;
+    const stats = wateringStats(modifiers);
+    farm.grid.forEach((cell, index) => {
+        if (!cell || cell.grown) return;
         const seed = getSeed(cell.seedId);
-        if (!seed) continue;
-        cell.progress = Math.min(cell.progress + deltaTime / growthTime(seed, modifiers), 1);
+        if (!seed) return;
+        const speed = soilGrowthSpeed(farm.soil[index], stats);
+        cell.progress = Math.min(cell.progress + (deltaTime * speed) / growthTime(seed, modifiers), 1);
         if (cell.progress >= 1) cell.grown = true;
-    }
+    });
 }
 
 /**

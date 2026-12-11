@@ -15,7 +15,7 @@ describe('farmBonusLines', () => {
         expect(farmBonusLines(farmModifiers(farm))).toEqual([
             '+1 graine par récolte',
             '+15 % de graines par récolte',
-            '-19,1 % de temps de pousse',
+            '-15 % de temps de pousse',
             '6 % de chance de graine dorée',
         ]);
     });

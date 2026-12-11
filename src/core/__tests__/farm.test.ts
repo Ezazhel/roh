@@ -20,7 +20,7 @@ describe('farm', () => {
         const wallet = { seeds: 1 };
         expect(plant(farm, wallet, 0, 'A')).toBe(true);
         expect(wallet.seeds).toBe(1 - PLANT_COST);
-        grow(farm, 4.9);
+        grow(farm, 14.9);
         expect(farm.grid[0]?.grown).toBe(false);
         grow(farm, 0.2);
         expect(farm.grid[0]?.grown).toBe(true);
@@ -36,7 +36,7 @@ describe('farm', () => {
         expect(plant(farm, wallet, 1, 'A')).toBe(false);
         wallet.seeds = 5;
         expect(plant(farm, wallet, 0, 'A')).toBe(false);
-        grow(farm, 10);
+        grow(farm, 15);
         expect(plant(farm, wallet, 0, 'A')).toBe(false);
     });
 
@@ -55,7 +55,7 @@ describe('farm', () => {
         const farm = createFarm(2);
         const wallet = { seeds: 10 };
         plant(farm, wallet, 0, 'A');
-        grow(farm, 5);
+        grow(farm, 15);
         const result = harvest(farm, wallet, 0);
         expect(farm.planted.A).toBe(1);
         expect(farm.harvested).toBe(result!.seeds);
@@ -78,7 +78,7 @@ describe('milestones apply to the whole farm', () => {
     it('A level 5 speeds up every crop, B included', () => {
         const farm = createFarm(2);
         farm.mastery.A = { level: 5, exp: 0 };
-        expect(growthTime(seedB, farmModifiers(farm))).toBeCloseTo(9);
+        expect(growthTime(seedB, farmModifiers(farm))).toBeCloseTo(27); // 30 s - 10 %
     });
 
     it('A level 10 gives a 5 % golden seed chance', () => {
