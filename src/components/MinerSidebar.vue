@@ -5,8 +5,15 @@ import { isAtSurface } from '@/core/miner/mine';
 import { useResourcesStore } from '@/stores/resources';
 import { useMinerStore } from '@/stores/miner';
 import ProgressBar from './ProgressBar.vue';
-import SettingsButton from './SettingsButton.vue';
+import SettingsPanel from './SettingsPanel.vue';
+import SidebarMenu from './SidebarMenu.vue';
+import type { SidebarTab } from './sidebarMenu';
 import { useFormat } from '@/composables/useFormat';
+
+const TABS: SidebarTab<'mine' | 'settings'>[] = [
+    { id: 'mine', label: 'Mine', icon: '⛏️' },
+    { id: 'settings', label: 'Paramètres', icon: '⚙️' },
+];
 
 const miner = useMinerStore();
 const resources = useResourcesStore();
@@ -21,7 +28,9 @@ const minedBlocks = [BLOCKS.dirt, BLOCKS.rock, BLOCKS.hardRock];
 </script>
 
 <template>
-    <aside class="flex flex-col gap-2 p-4 bg-gray-100 min-h-full text-sm">
+    <SidebarMenu :tabs="TABS">
+      <template #mine>
+      <div class="flex flex-col gap-2 text-sm">
         <div class="rounded-sm border border-gray-900 bg-white p-2 flex flex-col gap-1">
             <div class="flex justify-between">
                 <b>Énergie</b>
@@ -74,8 +83,10 @@ const minedBlocks = [BLOCKS.dirt, BLOCKS.rock, BLOCKS.hardRock];
                 {{ block.name }} : {{ block.energy }} énergie
             </div>
         </div>
-        <div class="mt-auto pt-2 border-t border-gray-300">
-            <SettingsButton />
-        </div>
-    </aside>
+      </div>
+      </template>
+      <template #settings>
+        <SettingsPanel />
+      </template>
+    </SidebarMenu>
 </template>

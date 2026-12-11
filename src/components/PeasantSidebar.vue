@@ -10,15 +10,16 @@ import { useResourcesStore } from '@/stores/resources';
 import { useDynastyStore } from '@/stores/dynasty';
 import PeasantUpgrades from './PeasantUpgrades.vue';
 import ProgressBar from './ProgressBar.vue';
-import SettingsButton from './SettingsButton.vue';
+import SettingsPanel from './SettingsPanel.vue';
 import SidebarMenu from './SidebarMenu.vue';
 import { useFormat } from '@/composables/useFormat';
 import type { SidebarTab } from './sidebarMenu';
 
-const TABS: SidebarTab<'seeds' | 'upgrades' | 'stats'>[] = [
+const TABS: SidebarTab<'seeds' | 'upgrades' | 'stats' | 'settings'>[] = [
     { id: 'seeds', label: 'Graines', icon: '🌱' },
     { id: 'upgrades', label: 'Améliorations', icon: '⬆️' },
     { id: 'stats', label: 'Stats', icon: '📊' },
+    { id: 'settings', label: 'Paramètres', icon: '⚙️' },
 ];
 
 const peasant = usePeasantStore();
@@ -105,9 +106,6 @@ const bonuses = computed(() => farmBonusLines(modifiers.value));
       <template #upgrades>
         <PeasantUpgrades />
       </template>
-      <template #footer>
-        <SettingsButton />
-      </template>
       <template #stats>
         <section class="rounded-sm border border-gray-900 bg-white p-2 text-sm flex flex-col gap-1" aria-labelledby="farm-bonus-title">
             <h2 id="farm-bonus-title" class="font-bold">Bonus</h2>
@@ -116,6 +114,9 @@ const bonuses = computed(() => farmBonusLines(modifiers.value));
             </ul>
             <p v-else class="text-xs text-gray-500">Aucun : monte la maîtrise des graines ou achète des améliorations.</p>
         </section>
+      </template>
+      <template #settings>
+        <SettingsPanel />
       </template>
     </SidebarMenu>
 </template>
