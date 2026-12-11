@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { createFarm, harvest, plant, unlockSeed, type Farm } from "@/core/peasant/farm";
+import { createFarm, harvest, plant, unlockSeed, type Farm, type HarvestResult } from "@/core/peasant/farm";
 import { buyUpgrade } from "@/core/peasant/upgrades";
 import { useDynastyStore } from "./dynasty";
 import { useResourcesStore } from "./resources";
@@ -19,13 +19,17 @@ export const usePeasantStore = defineStore('peasant', {
         selectSeed(seedId: string) {
             this.selectedSeedId = this.selectedSeedId === seedId ? null : seedId;
         },
-        /** A click on a cell: harvest it when grown, plant the selected seed when empty. Never both. */
-        useCell(index: number) {
-            if (useDynastyStore().activeJob !== 'peasant') return; // a passive farm is frozen
+        /**
+         * A click on a cell: harvest it when grown, plant the selected seed when empty. Never both.
+         * @returns The harvest, null when the click planted or did nothing
+         */
+        useCell(index: number): HarvestResult | null {
+            if (useDynastyStore().activeJob !== 'peasant') return null; // a passive farm is frozen
             const wallet = useResourcesStore();
             const cell = this.farm.grid[index];
-            if (cell?.grown) harvest(this.farm, wallet, index);
-            else if (!cell && this.selectedSeedId) plant(this.farm, wallet, index, this.selectedSeedId);
+            if (cell?.grown) return harvest(this.farm, wallet, index);
+            if (!cell && this.selectedSeedId) plant(this.farm, wallet, index, this.selectedSeedId);
+            return null;
         },
         buyUpgrade(upgradeId: string) {
             buyUpgrade(this.farm.upgrades, useResourcesStore(), upgradeId);
