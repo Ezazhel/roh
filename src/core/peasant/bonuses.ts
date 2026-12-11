@@ -20,8 +20,12 @@ const DESCRIPTIONS: { stat: FarmStat, describe: (total: StatTotal) => string[] }
         describe: ({ mult }) => (mult ? [`${formatPercent(mult)} de temps de pousse`] : []),
     },
     {
-        stat: 'wetSoilGains',
-        describe: ({ flat, mult }) => (flat || mult ? [`+${formatPercent(flat + mult)} de vitesse sur terre mouillée`] : []),
+        stat: 'wetSoilGrowthTime',
+        describe: ({ flat }) => (flat ? [`-${formatPercent(flat)} de temps de pousse sur terre mouillée`] : []),
+    },
+    {
+        stat: 'wetSoilYield',
+        describe: ({ flat }) => (flat ? [`+${formatAmount(flat)} graine${flat > 1 ? 's' : ''} par récolte sur terre mouillée`] : []),
     },
     {
         stat: 'soilDryRate',

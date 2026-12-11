@@ -118,8 +118,9 @@ const bonuses = computed(() => farmBonusLines(modifiers.value));
                 <dt>Eau par passage</dt><dd class="text-right tabular-nums">{{ format(peasant.wateringStats.waterCanWetAmount) }}</dd>
                 <dt>Eau par point d'humidité</dt><dd class="text-right tabular-nums">{{ format(peasant.wateringStats.waterCanConsumption) }}</dd>
                 <dt>Terre mouillée à</dt><dd class="text-right tabular-nums">{{ format(peasant.wateringStats.soilWaterMax) }}</dd>
-                <dt>Sèche en</dt><dd class="text-right tabular-nums">{{ format(dryingTime(peasant.wateringStats)) }} s</dd>
-                <dt>Pousse sur terre mouillée</dt><dd class="text-right tabular-nums">×{{ format(1 + peasant.wateringStats.wetSoilGains) }}</dd>
+                <dt>Mouillée, sèche en</dt><dd class="text-right tabular-nums">{{ format(dryingTime(peasant.wateringStats)) }} s</dd>
+                <dt>Terre mouillée : pousse</dt><dd class="text-right tabular-nums">-{{ formatPercent(peasant.wateringStats.wetSoilGrowthTime) }}</dd>
+                <dt>Terre mouillée : récolte</dt><dd class="text-right tabular-nums">+{{ format(peasant.wateringStats.wetSoilYield) }} graine</dd>
             </dl>
         </section>
       </template>

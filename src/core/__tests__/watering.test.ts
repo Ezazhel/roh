@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createFarm, grow, plant } from '@/core/peasant/farm';
-import { drySoil, newSoil, pour, refillCan, wateringStats } from '@/core/peasant/watering';
+import { createFarm, grow, harvest, plant } from '@/core/peasant/farm';
+import { drySoil, newSoil, pour, refillCan, repairSoil, wateringStats, type Soil } from '@/core/peasant/watering';
 
 const base = wateringStats([]);
 
@@ -17,7 +17,7 @@ describe('watering', () => {
         hover(soil, can, 10);
         expect(can.water).toBeCloseTo(0);
         expect(soil.water).toBeCloseTo(1);
-        expect(soil.wet).toBe(false);
+        expect(soil.state).toBe('dry');
 
         hover(soil, can, 5); // empty can: nothing poured
         expect(soil.water).toBeCloseTo(1);
@@ -25,7 +25,7 @@ describe('watering', () => {
         can.water = 1;
         hover(soil, can, 10);
         expect(soil.water).toBe(2);
-        expect(soil.wet).toBe(true);
+        expect(soil.state).toBe('wet');
         expect(can.water).toBeCloseTo(0);
     });
 
@@ -35,19 +35,30 @@ describe('watering', () => {
         expect(can.water).toBe(0);
     });
 
-    it('a full soil dries in 15 s, stays wet until dry, and can be topped up any time', () => {
-        const soil = { water: 2, wet: true };
+    it('dry soil keeps its water: a half-watered cell waits for the rest', () => {
+        const soil: Soil = { water: 1.3, state: 'dry' };
+        drySoil([soil], 600, base);
+        expect(soil).toEqual({ water: 1.3, state: 'dry' });
+    });
+
+    it('wet soil dries in 15 s, stays wet until empty, and can be topped up any time', () => {
+        const soil: Soil = { water: 2, state: 'wet' };
         drySoil([soil], 7.5, base);
         expect(soil.water).toBeCloseTo(1);
-        expect(soil.wet).toBe(true);
+        expect(soil.state).toBe('wet');
 
         hover(soil, { water: 1 }, 10); // top up
         expect(soil.water).toBe(2);
-        expect(soil.wet).toBe(true);
+        expect(soil.state).toBe('wet');
 
         drySoil([soil], 15, base);
-        expect(soil.water).toBe(0);
-        expect(soil.wet).toBe(false);
+        expect(soil).toEqual({ water: 0, state: 'dry' });
+    });
+
+    it('repairs soils saved before the state existed', () => {
+        const soils = [{ water: 1, wet: true }, { water: 0.5, wet: false }] as unknown as Soil[];
+        repairSoil(soils);
+        expect(soils).toEqual([{ water: 1, state: 'wet' }, { water: 0.5, state: 'dry' }]);
     });
 
     it('lower consumption spends less water for the same wetness', () => {
@@ -66,14 +77,17 @@ describe('watering', () => {
         expect(can.water).toBe(1);
     });
 
-    it('a crop grows twice as fast on wet soil', () => {
+    it('wet soil: -25 % growth time and +1 seed per harvest', () => {
         const farm = createFarm(2);
         const wallet = { seeds: 2 };
         plant(farm, wallet, 0, 'A');
         plant(farm, wallet, 1, 'A');
-        farm.soil[0] = { water: 2, wet: true };
-        grow(farm, 7.5);
+        farm.soil[0] = { water: 2, state: 'wet' };
+        grow(farm, 11.25); // 15 s × 75 %
         expect(farm.grid[0]?.grown).toBe(true);
-        expect(farm.grid[1]?.progress).toBeCloseTo(0.5);
+        expect(farm.grid[1]?.progress).toBeCloseTo(0.75);
+        expect(harvest(farm, wallet, 0)?.seeds).toBe(3); // 2 + 1
+        grow(farm, 3.75);
+        expect(harvest(farm, wallet, 1)?.seeds).toBe(2); // dry soil: no bonus
     });
 });

@@ -14,10 +14,12 @@ export const WATERING_BASE = {
     waterCanConsumption: 1,
     /** Wetness a soil holds; reaching it makes the soil wet */
     soilWaterMax: 2,
-    /** Wetness lost per second: a full soil dries in 15 s */
+    /** Wetness lost per second by wet soil: a full soil dries in 15 s. Dry soil keeps its water. */
     soilDryRate: 2 / 15,
-    /** Extra growth speed on wet soil: +100 % grows twice as fast */
-    wetSoilGains: 1,
+    /** Growth time saved on wet soil: 0.25 = -25 % */
+    wetSoilGrowthTime: 0.25,
+    /** Seeds added to a harvest made on wet soil */
+    wetSoilYield: 1,
 } as const;
 
 /**

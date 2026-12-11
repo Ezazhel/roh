@@ -2,7 +2,7 @@ import { getSeed, PLANT_COST, SEEDS } from "@/core/data/seeds";
 import { createRng, nextRandom, type Rng } from "@/core/rng";
 import type { Modifier } from "@/core/stats";
 import { upgradeModifiers, type UpgradeLevels } from "./upgrades";
-import { newSoil, soilGrowthSpeed, wateringStats, type Soil, type WateringCan } from "./watering";
+import { newSoil, soilGrowthTimeFactor, soilYieldBonus, wateringStats, type Soil, type WateringCan } from "./watering";
 import { WATERING_BASE } from "@/core/data/watering";
 import { addExp, goldenSeedChance, growthTime, harvestYield, newMastery, reachedMilestones, type Mastery } from "./mastery";
 
@@ -88,7 +88,9 @@ export function harvest(farm: Farm, wallet: SeedWallet, index: number): HarvestR
     if (!seed) return null;
     const modifiers = farmModifiers(farm);
     const golden = nextRandom(farm.rng) < goldenSeedChance(modifiers);
-    const seeds = harvestYield(seed, masteryLevel(farm, seed.id), modifiers) * (golden ? 2 : 1);
+    // Wet soil adds its seeds before the golden seed doubles the harvest.
+    const soilBonus = soilYieldBonus(farm.soil[index], wateringStats(modifiers));
+    const seeds = (harvestYield(seed, masteryLevel(farm, seed.id), modifiers) + soilBonus) * (golden ? 2 : 1);
     wallet.seeds += seeds;
     farm.harvested += seeds;
     addExp(getMastery(farm, seed.id), seed);
@@ -113,8 +115,8 @@ export function grow(farm: Farm, deltaTime: number) {
         if (!cell || cell.grown) return;
         const seed = getSeed(cell.seedId);
         if (!seed) return;
-        const speed = soilGrowthSpeed(farm.soil[index], stats);
-        cell.progress = Math.min(cell.progress + (deltaTime * speed) / growthTime(seed, modifiers), 1);
+        const time = growthTime(seed, modifiers) * soilGrowthTimeFactor(farm.soil[index], stats);
+        cell.progress = Math.min(cell.progress + deltaTime / time, 1);
         if (cell.progress >= 1) cell.grown = true;
     });
 }

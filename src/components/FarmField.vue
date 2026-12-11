@@ -12,7 +12,7 @@ const format = useFormat();
 
 /** 0 to 1: how full of water the cell's soil is. */
 const wetness = (index: number) => (peasant.farm.soil[index]?.water ?? 0) / peasant.wateringStats.soilWaterMax;
-const isWet = (index: number) => peasant.farm.soil[index]?.wet ?? false;
+const isWet = (index: number) => peasant.farm.soil[index]?.state === 'wet';
 
 /** Pointer distance moved over the hovered cell since its last stroke. Input only, never saved. */
 let strokeDistance = 0;

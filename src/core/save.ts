@@ -1,5 +1,6 @@
 import type { Pinia, StoreGeneric } from "pinia";
 import { backfillPlanted } from "@/core/peasant/farm";
+import { repairSoil } from "@/core/peasant/watering";
 import { useDynastyStore } from "@/stores/dynasty";
 import { useMinerStore } from "@/stores/miner";
 import { usePeasantStore } from "@/stores/peasant";
@@ -113,6 +114,7 @@ export function loadGame(pinia: Pinia): number {
             if (saved) store.$patch(saved);
         }
         backfillPlanted(usePeasantStore(pinia).farm);
+        repairSoil(usePeasantStore(pinia).farm.soil);
         return Math.max(0, (Date.now() - file.savedAt) / 1000);
     } catch (error) {
         console.error('Could not load the save, starting a new game.', error);

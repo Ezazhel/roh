@@ -1,12 +1,17 @@
 import { WATERING_BASE, type WateringStat } from "@/core/data/watering";
 import { computeStat, type Modifier } from "@/core/stats";
 
+/**
+ * dry: keeps whatever water it got, until it is full.
+ * wet: became full; loses water every second, back to dry once empty.
+ */
+export type SoilState = 'dry' | 'wet';
+
 /** The ground of one cell. It stays when the cell is empty, so it can be watered before planting. */
 export interface Soil {
     /** 0 to soilWaterMax */
     water: number;
-    /** Reached soilWaterMax and has not fully dried since */
-    wet: boolean;
+    state: SoilState;
 }
 
 /** Equipment: only its content is state, its stats come from modifiers. */
@@ -26,7 +31,11 @@ export function wateringStats(modifiers: readonly Modifier[]): WateringStats {
 }
 
 export function newSoil(): Soil {
-    return { water: 0, wet: false };
+    return { water: 0, state: 'dry' };
+}
+
+export function isWet(soil: Soil | undefined): boolean {
+    return soil?.state === 'wet';
 }
 
 /** Seconds a full soil takes to dry. */
@@ -47,15 +56,16 @@ export function pour(soil: Soil, can: WateringCan, stats: WateringStats) {
     // The epsilon absorbs the rounding of many small steps.
     if (soil.water >= stats.soilWaterMax - 1e-9) {
         soil.water = stats.soilWaterMax;
-        soil.wet = true;
+        soil.state = 'wet';
     }
 }
 
-/** Every soil loses wetness; a soil stops being wet once fully dry. */
+/** Only wet soil loses water; once empty it is dry again. Dry soil keeps its water. */
 export function drySoil(soils: Soil[], deltaTime: number, stats: WateringStats) {
     for (const soil of soils) {
+        if (soil.state !== 'wet') continue;
         soil.water = Math.max(0, soil.water - stats.soilDryRate * deltaTime);
-        if (soil.water === 0) soil.wet = false;
+        if (soil.water === 0) soil.state = 'dry';
     }
 }
 
@@ -63,7 +73,23 @@ export function refillCan(can: WateringCan, stats: WateringStats) {
     can.water = Math.min(can.water + stats.waterCanRefill, stats.waterCanMax);
 }
 
-/** Growth speed multiplier of a seed on this soil. */
-export function soilGrowthSpeed(soil: Soil | undefined, stats: WateringStats): number {
-    return soil?.wet ? 1 + stats.wetSoilGains : 1;
+/** Growth time multiplier on this soil: 0.75 on wet soil by default. Never below 10 %. */
+export function soilGrowthTimeFactor(soil: Soil | undefined, stats: WateringStats): number {
+    return isWet(soil) ? Math.max(0.1, 1 - stats.wetSoilGrowthTime) : 1;
+}
+
+/** Seeds added to a harvest on this soil: +1 on wet soil by default. */
+export function soilYieldBonus(soil: Soil | undefined, stats: WateringStats): number {
+    return isWet(soil) ? stats.wetSoilYield : 0;
+}
+
+/**
+ * Saves from before the soil state: `wet: boolean` becomes `state`.
+ * Soil arrays from a save replace the default ones whole, so they are repaired on load.
+ */
+export function repairSoil(soils: (Soil & { wet?: boolean })[]) {
+    for (const soil of soils) {
+        if (soil.state !== 'wet' && soil.state !== 'dry') soil.state = soil.wet ? 'wet' : 'dry';
+        delete soil.wet;
+    }
 }
