@@ -1,14 +1,15 @@
 /** Everything the player holds. The resources store has one field per id. */
-export type ResourceId = 'seeds' | 'dirt' | 'stone' | 'ore';
+export type ResourceId = 'seeds' | 'soil' | 'stone' | 'ore' | 'copper';
 
 export type Wallet = Record<ResourceId, number>;
 
 /** Names for the interface: singular and plural. */
 export const RESOURCE_NAMES: Record<ResourceId, { one: string, many: string }> = {
     seeds: { one: 'graine', many: 'graines' },
-    dirt: { one: 'terre', many: 'terre' },
+    soil: { one: 'terre', many: 'terre' },
     stone: { one: 'pierre', many: 'pierres' },
     ore: { one: 'minerai', many: 'minerais' },
+    copper: { one: 'cuivre', many: 'cuivre' },
 };
 
 export function resourceName(id: ResourceId, amount: number): string {

@@ -96,6 +96,16 @@ export function loadSettings(pinia: Pinia) {
     settings.$subscribe((_mutation, state) => localStorage.setItem(SETTINGS_KEY, JSON.stringify(state)));
 }
 
+/** Renames in saved data, so older saves of the same version still load. */
+function migrate(file: SaveFile) {
+    const resources = file.stores.resources as Record<string, number> | undefined;
+    // "dirt" became "soil", the miner's currency.
+    if (resources && 'dirt' in resources) {
+        resources.soil = (resources.soil ?? 0) + (resources.dirt ?? 0);
+        delete resources.dirt;
+    }
+}
+
 /**
  * Restores the saved stores.
  * @returns The seconds elapsed since the save, 0 when there is no save
@@ -106,6 +116,7 @@ export function loadGame(pinia: Pinia): number {
     try {
         const file = JSON.parse(raw) as SaveFile;
         if (file.version !== SAVE_VERSION) return 0;
+        migrate(file);
         for (const useStore of SAVED_STORES) {
             // Typed as a generic store: the saved stores have different states.
             const store: StoreGeneric = useStore(pinia);

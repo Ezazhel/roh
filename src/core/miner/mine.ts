@@ -1,4 +1,5 @@
-import { BLOCKS, type BlockId, type MinedResource } from "@/core/data/blocks";
+import { BLOCK_WEIGHTS, BLOCKS, type BlockId, type MinedResource } from "@/core/data/blocks";
+import { randomInt, weightedPick } from "@/core/random";
 import { createRng, nextRandom, type Rng } from "@/core/rng";
 
 export const MINE_WIDTH = 9;
@@ -63,13 +64,11 @@ export interface Hit {
     lucky: boolean;
 }
 
-function pickBlock(depth: number, rng: Rng): BlockId {
-    const hardChance = Math.min(0.03 + depth * 0.015, 0.35);
-    const rockChance = Math.min(0.15 + depth * 0.02, 0.45);
-    const roll = nextRandom(rng);
-    if (roll < hardChance) return 'hardRock';
-    if (roll < hardChance + rockChance) return 'rock';
-    return 'dirt';
+/** @param row 0 is the first row under the surface (depth 1) */
+function pickBlock(row: number, rng: Rng): BlockId {
+    const depth = row + 1;
+    const entries = BLOCK_WEIGHTS.map(({ block, weight }) => ({ block, weight: weight(depth) }));
+    return weightedPick(entries, rng)?.block ?? 'dirt';
 }
 
 function ensureRows(mine: Mine, upToY: number) {
@@ -131,10 +130,31 @@ export function tryMove(mine: Mine, dx: number, dy: number, hitEnergy = BASE_MIN
     return 'mining';
 }
 
+/** What a broken block gave. */
+export interface Loot {
+    soil: number;
+    drop: { resource: MinedResource, amount: number } | null;
+    /** The double loot chance hit: soil and drop are already doubled */
+    doubled: boolean;
+}
+
 /** A block the miner just broke; depth 1 is the first row under the surface. */
 export interface BrokenBlock {
     block: BlockId;
     depth: number;
+    loot: Loot;
+}
+
+/** Soil in the block's range plus one roll on its loot table, all doubled on a lucky roll. */
+export function rollLoot(blockId: BlockId, doubleLootChance: number, rng: Rng): Loot {
+    const block = BLOCKS[blockId];
+    const factor = nextRandom(rng) < doubleLootChance ? 2 : 1;
+    const drop = weightedPick(block.loot, rng)?.drop ?? null;
+    return {
+        soil: randomInt(block.soil[0], block.soil[1], rng) * factor,
+        drop: drop && { resource: drop.resource, amount: drop.amount * factor },
+        doubled: factor === 2,
+    };
 }
 
 /** What happened during one update of the mine. */
@@ -162,12 +182,13 @@ function strike(mine: Mine, stats: MinerStats, resources: Record<MinedResource, 
 
     const { x, y } = action;
     const blockId = blockAt(mine, x, y) ?? 'empty';
-    const block = BLOCKS[blockId];
     mine.action = null;
     mine.rows[y]![x] = 'empty';
-    if (block.drop) resources[block.drop]++;
+    const loot = rollLoot(blockId, stats.doubleLootChance, mine.rng);
+    resources.soil += loot.soil;
+    if (loot.drop) resources[loot.drop.resource] += loot.drop.amount;
     enter(mine, x, y);
-    return { block: blockId, depth: y + 1 };
+    return { block: blockId, depth: y + 1, loot };
 }
 
 /**

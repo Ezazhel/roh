@@ -3,7 +3,8 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { gameBus } from '@/core/bus';
 import { useFormat } from '@/composables/useFormat';
 import FloatingText from './FloatingText.vue';
-import { BLOCKS } from '@/core/data/blocks';
+import { BLOCKS, MINED_BLOCKS } from '@/core/data/blocks';
+import { resourceName } from '@/core/data/resources';
 import { blockAt, isAtSurface, SURFACE_Y, type MoveResult } from '@/core/miner/mine';
 import ProgressBar from './ProgressBar.vue';
 import { useMinerStore } from '@/stores/miner';
@@ -18,7 +19,7 @@ const canvas = ref<HTMLCanvasElement | null>(null);
 const message = ref('');
 
 const format = useFormat();
-const minedBlocks = [BLOCKS.dirt, BLOCKS.rock, BLOCKS.hardRock];
+const minedBlocks = MINED_BLOCKS;
 const underground = computed(() => !isAtSurface(miner.mine));
 /** Underground without the energy for one more hit: the only way on is out. */
 const exhausted = computed(() => underground.value && !miner.mine.action && miner.mine.energy < miner.stats.hitEnergy);
@@ -26,7 +27,7 @@ const exhausted = computed(() => underground.value && !miner.mine.action && mine
 const topRow = computed(() => Math.max(SURFACE_Y, miner.mine.player.y - ROWS_ABOVE));
 
 /** Texts rising over a cell of the mine (lucky hits). Display only. */
-interface CellText { id: number, text: string, x: number, y: number }
+interface CellText { id: number, text: string, x: number, y: number, variant: 'perfect' | 'golden' | 'gain', top: number }
 const cellTexts = reactive<CellText[]>([]);
 let nextTextId = 0;
 const stopHits = gameBus.on('pickaxeHit', (hit) => {
@@ -34,7 +35,15 @@ const stopHits = gameBus.on('pickaxeHit', (hit) => {
     if (!hit.lucky) return;
     // The block may have broken on this hit: the miner now stands where it was.
     const { x, y } = action ?? miner.mine.player;
-    cellTexts.push({ id: nextTextId++, text: 'Coup chanceux !', x, y });
+    cellTexts.push({ id: nextTextId++, text: 'Coup chanceux !', x, y, variant: 'perfect', top: -10 });
+});
+// What a broken block gave, over the cell the miner just stepped into.
+const stopLoot = gameBus.on('blockMined', ({ loot }) => {
+    const { x, y } = miner.mine.player;
+    const parts = [`+${format(loot.soil)} terre`];
+    if (loot.drop) parts.push(`+${format(loot.drop.amount)} ${resourceName(loot.drop.resource, loot.drop.amount)}`);
+    cellTexts.push({ id: nextTextId++, text: parts.join(' '), x, y, variant: 'gain', top: 20 });
+    if (loot.doubled) cellTexts.push({ id: nextTextId++, text: 'Butin doublé !', x, y, variant: 'golden', top: -30 });
 });
 const stopTired = gameBus.on('minerTired', () => (message.value = "Plus assez d'énergie pour frapper"));
 function removeText(id: number) {
@@ -134,6 +143,7 @@ onMounted(() => {
 
 onUnmounted(() => {
     stopHits();
+    stopLoot();
     stopTired();
     window.removeEventListener('keydown', onKeyDown);
     if (frameId !== null) cancelAnimationFrame(frameId);
@@ -147,7 +157,7 @@ onUnmounted(() => {
                 :style="{ width: `${miner.mine.width * CELL}px`, height: `${VIEW_ROWS * CELL}px` }" />
             <div v-for="text in cellTexts" :key="text.id" class="absolute pointer-events-none"
                 :style="{ left: `${text.x * CELL}px`, top: `${(text.y - topRow) * CELL}px`, width: `${CELL}px`, height: `${CELL}px` }">
-                <FloatingText :text="text.text" variant="perfect" :top="-10" @done="removeText(text.id)" />
+                <FloatingText :text="text.text" :variant="text.variant" :top="text.top" @done="removeText(text.id)" />
             </div>
         </div>
         <div class="grid grid-cols-[1fr_auto] gap-2 text-sm" :style="{ width: `${miner.mine.width * CELL}px` }">

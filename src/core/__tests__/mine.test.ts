@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { blockAt, createMine, exitMine, SURFACE_Y, tryMove, updateMine, type Mine } from '@/core/miner/mine';
 import { createRng } from '@/core/rng';
 
-const resources = () => ({ dirt: 0, stone: 0, ore: 0 });
+const resources = () => ({ soil: 0, stone: 0, ore: 0, copper: 0 });
 /** Fixed stats so the tests do not move with balancing. */
 const STATS = { energyMax: 20, energyRegen: 2, hitEnergy: 1, luckyHitChance: 0, doubleLootChance: 0, damage: 1, hitTime: 2 };
 
@@ -26,9 +26,9 @@ describe('mine', () => {
         expect(tryMove(mine, 0, 1)).toBe('mining');
         expect(tryMove(mine, 1, 0)).toBe('busy');
         updateMine(mine, 1.9, STATS, res);
-        expect(res.dirt).toBe(0); // the first hit lands after 2 s
+        expect(res.soil).toBe(0); // the first hit lands after 2 s
         updateMine(mine, 0.1, STATS, res);
-        expect(res.dirt).toBe(1);
+        expect(res.soil).toBe(1);
         expect(mine.energy).toBe(19);
         expect(mine.player).toEqual({ x: 4, y: 0 });
         expect(blockAt(mine, 4, 0)).toBe('empty');

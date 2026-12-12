@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createMine, tryMove, updateMine, type Mine, type MinerStats } from '@/core/miner/mine';
 import { createRng } from '@/core/rng';
 
-const resources = () => ({ dirt: 0, stone: 0, ore: 0 });
+const resources = () => ({ soil: 0, stone: 0, ore: 0, copper: 0 });
 const STATS: MinerStats = { energyMax: 20, energyRegen: 0, hitEnergy: 1, luckyHitChance: 0, doubleLootChance: 0, damage: 1, hitTime: 2 };
 
 function rockMine(energy = 20): Mine {
@@ -21,9 +21,10 @@ describe('pickaxe hits', () => {
         expect(mine.action?.hp).toBe(1);
         expect(mine.energy).toBe(18);
         const last = updateMine(mine, 2, STATS, res);
-        expect(last.broken).toEqual({ block: 'rock', depth: 1 });
+        expect(last.broken).toMatchObject({ block: 'rock', depth: 1 });
         expect(mine.energy).toBe(17);
-        expect(res.stone).toBe(1);
+        expect(res.soil).toBe(last.broken!.loot.soil);
+        expect(res.soil).toBeGreaterThanOrEqual(2);
     });
 
     it('a lucky hit deals double damage, so the rock takes fewer hits and less energy', () => {
