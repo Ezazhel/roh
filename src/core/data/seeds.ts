@@ -23,6 +23,8 @@ export interface SeedDef {
     /** Harvests needed to go from `level` to `level + 1` */
     expToNextLevel: (level: number) => number;
     milestones: SeedMilestone[];
+    /** Given to the orthogonal neighbours while this seed is planted (growing or grown) */
+    neighbourBonus?: { modifiers: (Modifier & { stat: FarmStat })[], description: string };
 }
 
 /** Planting costs the same for every seed. */
@@ -54,6 +56,7 @@ export const SEEDS: SeedDef[] = [
             { level: 5, modifiers: [{ stat: 'harvestYield', flat: 1 }], description: '+1 graine par récolte' },
             { level: 10, modifiers: [{ stat: 'masteryYieldBonus', flat: 0.005 }], description: '+0,5 % de rendement par niveau de maîtrise' },
         ],
+        neighbourBonus: { modifiers: [{ stat: 'growthTime', mult: -0.1 }], description: '-10 % de temps de pousse' },
     },
 ];
 

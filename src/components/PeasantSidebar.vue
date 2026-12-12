@@ -88,6 +88,7 @@ const bonuses = computed(() => farmBonusLines(modifiers.value));
                     {{ format(harvestYield(seed, level(seed.id), modifiers)) }} graines en {{ format(growthTime(seed, modifiers)) }} s
                     <template v-if="goldenSeedChance(modifiers) > 0">({{ (Math.round(goldenSeedChance(modifiers) * 1000) / 10).toLocaleString('fr-FR') }} % dorée)</template>
                 </span>
+                <span v-if="seed.neighbourBonus" class="text-xs text-violet-700">✨ Voisins : {{ seed.neighbourBonus.description }}</span>
                 <ProgressBar v-if="peasant.farm.masteryEnabled" :progress="exp(seed.id) / seed.expToNextLevel(level(seed.id))" />
             </button>
             <button v-else

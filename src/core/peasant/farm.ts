@@ -77,6 +77,33 @@ export function farmModifiers(farm: Farm): Modifier[] {
     return [...milestones, ...upgradeModifiers(farm.upgrades)];
 }
 
+/** Indexes of the cells sharing a side with `index` (no diagonals). */
+export function neighbours(farm: Farm, index: number): number[] {
+    const { size } = farm;
+    const row = Math.floor(index / size);
+    const column = index % size;
+    const result: number[] = [];
+    if (row > 0) result.push(index - size);
+    if (row < size - 1) result.push(index + size);
+    if (column > 0) result.push(index - 1);
+    if (column < size - 1) result.push(index + 1);
+    return result;
+}
+
+/** Bonuses a cell gets from the seeds planted next to it. */
+export function neighbourModifiers(farm: Farm, index: number): Modifier[] {
+    return neighbours(farm, index).flatMap((other) => {
+        const cell = farm.grid[other];
+        return (cell && getSeed(cell.seedId)?.neighbourBonus?.modifiers) ?? [];
+    });
+}
+
+/** Everything that applies to one cell: the farm's modifiers plus its neighbours' bonuses. */
+export function cellModifiers(farm: Farm, index: number, base = farmModifiers(farm)): Modifier[] {
+    const fromNeighbours = neighbourModifiers(farm, index);
+    return fromNeighbours.length ? [...base, ...fromNeighbours] : base;
+}
+
 export function unlockSeed(farm: Farm, wallet: SeedWallet, seedId: string): boolean {
     const seed = getSeed(seedId);
     if (!seed || farm.unlocked.includes(seedId)) return false;
@@ -109,7 +136,7 @@ export function harvest(farm: Farm, wallet: SeedWallet, index: number): HarvestR
     const seed = getSeed(cell.seedId);
     farm.grid[index] = null;
     if (!seed) return null;
-    const modifiers = farmModifiers(farm);
+    const modifiers = cellModifiers(farm, index);
     const golden = nextRandom(farm.rng) < goldenSeedChance(modifiers);
     // Wet soil and a perfect timing add their seeds before the golden seed doubles the harvest.
     const timing = harvestTiming(cell);
@@ -131,11 +158,12 @@ export function plant(farm: Farm, wallet: SeedWallet, index: number, seedId: str
     return true;
 }
 
-/** Seconds the crop of a cell takes to grow from 0 to 1, soil included. */
-export function cellGrowthTime(farm: Farm, index: number, modifiers = farmModifiers(farm)): number {
+/** Seconds the crop of a cell takes to grow from 0 to 1, soil and neighbours included. */
+export function cellGrowthTime(farm: Farm, index: number, base = farmModifiers(farm)): number {
     const cell = farm.grid[index];
     const seed = cell && getSeed(cell.seedId);
     if (!seed) return Infinity;
+    const modifiers = cellModifiers(farm, index, base);
     return growthTime(seed, modifiers) * soilGrowthTimeFactor(farm.soil[index], wateringStats(modifiers));
 }
 

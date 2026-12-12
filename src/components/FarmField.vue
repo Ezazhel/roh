@@ -3,7 +3,8 @@ import { onUnmounted, reactive, ref } from 'vue';
 import { usePeasantStore } from '@/stores/peasant';
 import { WATER_STROKE_PX } from '@/core/data/watering';
 import { RIPENING_WARNING } from '@/core/data/timing';
-import { cellGrowthTime, type Cell, type HarvestResult } from '@/core/peasant/farm';
+import { cellGrowthTime, neighbours, type Cell, type HarvestResult } from '@/core/peasant/farm';
+import { getSeed } from '@/core/data/seeds';
 import ProgressBar from './ProgressBar.vue';
 import FloatingText from './FloatingText.vue';
 import { useFormat } from '@/composables/useFormat';
@@ -19,12 +20,22 @@ const isWet = (index: number) => peasant.farm.soil[index]?.state === 'wet';
 
 /** A growing crop is faded, more solid as it grows; a grown one is fully opaque. */
 const cropOpacity = (cell: Cell) => (cell.grown ? 1 : 0.4 + 0.3 * cell.progress);
+/** What the planted neighbours give this cell, one line per neighbour seed. */
+function neighbourBonuses(index: number): string[] {
+    return neighbours(peasant.farm, index).flatMap((other) => {
+        const cell = peasant.farm.grid[other];
+        const bonus = cell && getSeed(cell.seedId)?.neighbourBonus;
+        return bonus ? [`${bonus.description} (voisin ${cell.seedId})`] : [];
+    });
+}
+
 /** The last second before ripening: the bar warns that the perfect moment is close. */
 const isRipening = (cell: Cell, index: number) =>
     !cell.grown && (1 - cell.progress) * cellGrowthTime(peasant.farm, index) <= RIPENING_WARNING;
 
 function cellLabel(cell: Cell | null, index: number): string {
-    const soil = isWet(index) ? ', terre mouillée' : '';
+    const bonuses = neighbourBonuses(index);
+    const soil = (isWet(index) ? ', terre mouillée' : '') + (bonuses.length ? `, ${bonuses.join(', ')}` : '');
     if (!cell) return `Case vide${soil}`;
     if (cell.grown) return `${cell.seedId}, prête : clique pour récolter${soil}`;
     return `${cell.seedId}, pousse ${Math.floor(cell.progress * 100)} %${soil}`;
@@ -117,6 +128,14 @@ onUnmounted(() => goldenTimers.forEach((timer) => clearTimeout(timer)));
                     <span class="absolute inset-x-0 bottom-0 bg-sky-100 data-[wet=true]:bg-sky-300"
                         :data-wet="isWet(cellIndex)"
                         :style="{ height: `${wetness(cellIndex) * 100}%` }" />
+                </span>
+                <span v-if="neighbourBonuses(cellIndex).length" class="group absolute top-1 right-1 text-sm leading-none cursor-help">
+                    <span aria-hidden="true">✨</span>
+                    <span role="tooltip"
+                        class="hidden group-hover:flex flex-col gap-0.5 absolute right-0 top-full mt-1 z-20 w-48 p-2 rounded-sm bg-gray-900 text-white text-xs font-normal text-left shadow-lg">
+                        <b>Bonus des voisins</b>
+                        <span v-for="line in neighbourBonuses(cellIndex)" :key="line">{{ line }}</span>
+                    </span>
                 </span>
                 <template v-if="cell">
                     <span class="relative text-2xl font-bold transition-opacity" :style="{ opacity: cropOpacity(cell) }">{{ cell.seedId }}</span>
