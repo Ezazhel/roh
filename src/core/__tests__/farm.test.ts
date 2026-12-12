@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getSeed, PLANT_COST } from '@/core/data/seeds';
-import { backfillPlanted, createFarm, farmModifiers, grow, harvest, plant, unlockSeed } from '@/core/peasant/farm';
+import { backfillPlanted, createFarm, farmModifiers, grow, harvest, masteryLevel, plant, unlockSeed } from '@/core/peasant/farm';
 import { addExp, goldenSeedChance, growthTime, harvestYield } from '@/core/peasant/mastery';
 import { createRng } from '@/core/rng';
 import { computeStat } from '@/core/stats';
@@ -26,7 +26,24 @@ describe('farm', () => {
         expect(farm.grid[0]?.grown).toBe(true);
         expect(harvest(farm, wallet, 0)).toEqual({ seeds: 2, golden: false });
         expect(farm.grid[0]).toBeNull();
+        expect(farm.mastery.A).toBeUndefined(); // mastery is off in the first loop
+    });
+
+    it('gains mastery from harvests once mastery is on', () => {
+        const farm = createFarm(2);
+        farm.masteryEnabled = true;
+        const wallet = { seeds: 1 };
+        plant(farm, wallet, 0, 'A');
+        grow(farm, 15);
+        harvest(farm, wallet, 0);
         expect(farm.mastery.A?.exp).toBe(1);
+    });
+
+    it('ignores saved mastery levels while mastery is off', () => {
+        const farm = createFarm(2);
+        farm.mastery.A = { level: 10, exp: 0 };
+        expect(farmModifiers(farm)).toEqual([]);
+        expect(masteryLevel(farm, 'A')).toBe(0);
     });
 
     it('refuses to plant without seeds or on an occupied cell, even grown', () => {
@@ -65,9 +82,11 @@ describe('farm', () => {
 describe('old saves', () => {
     it('estimates the seeds planted from the harvests counted by mastery', () => {
         const farm = createFarm(2);
+        farm.masteryEnabled = true;
         farm.mastery.A = { level: 2, exp: 3 }; // 5 + 10 harvests for levels 1 and 2, plus 3
         backfillPlanted(farm);
         expect(farm.planted.A).toBe(18);
+        farm.masteryEnabled = true;
         farm.mastery.A = { level: 9, exp: 0 };
         backfillPlanted(farm);
         expect(farm.planted.A).toBe(18); // only once
@@ -77,12 +96,14 @@ describe('old saves', () => {
 describe('milestones apply to the whole farm', () => {
     it('A level 5 speeds up every crop, B included', () => {
         const farm = createFarm(2);
+        farm.masteryEnabled = true;
         farm.mastery.A = { level: 5, exp: 0 };
         expect(growthTime(seedB, farmModifiers(farm))).toBeCloseTo(27); // 30 s - 10 %
     });
 
     it('A level 10 gives a 5 % golden seed chance', () => {
         const farm = createFarm(2);
+        farm.masteryEnabled = true;
         farm.mastery.A = { level: 10, exp: 0 };
         expect(goldenSeedChance(farmModifiers(farm))).toBeCloseTo(0.05);
         farm.rng = createRng(3);
@@ -97,8 +118,10 @@ describe('milestones apply to the whole farm', () => {
 
     it('B gives +1 yield at 5 and +0.5 % per mastery level at 10, for A too', () => {
         const farm = createFarm(2);
+        farm.masteryEnabled = true;
         farm.mastery.B = { level: 5, exp: 0 };
         expect(harvestYield(seedA, 0, farmModifiers(farm))).toBe(3);
+        farm.masteryEnabled = true;
         farm.mastery.B = { level: 10, exp: 0 };
         expect(harvestYield(seedA, 4, farmModifiers(farm))).toBeCloseTo(3 * 1.04);
     });

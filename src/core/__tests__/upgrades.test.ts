@@ -39,6 +39,7 @@ describe('upgrades', () => {
         expect(growthTime(seedA, farmModifiers(farm))).toBeCloseTo(11.25); // 15 s × (1 - 25 %)
         farm.upgrades.growthSpeed = 50; // old save, before the cap: counts as level 5
         expect(growthTime(seedA, farmModifiers(farm))).toBeCloseTo(11.25);
+        farm.masteryEnabled = true;
         farm.mastery.A = { level: 5, exp: 0 };
         farm.upgrades.growthSpeed = 5;
         expect(growthTime(seedA, [...farmModifiers(farm), { stat: 'growthTime', mult: -1 }])).toBe(MIN_GROWTH_TIME);
@@ -59,6 +60,7 @@ describe('upgrades', () => {
         expect(goldenSeedChance(farmModifiers(farm))).toBeCloseTo(0.05);
         expect(nextCost(farm.upgrades, 'goldenSeed')).toBeNull();
         expect(buyUpgrade(farm.upgrades, { seeds: 1e9 }, 'goldenSeed')).toBe(false);
+        farm.masteryEnabled = true;
         farm.mastery.A = { level: 10, exp: 0 };
         expect(goldenSeedChance(farmModifiers(farm))).toBeCloseTo(0.1);
     });

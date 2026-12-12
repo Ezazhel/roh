@@ -70,7 +70,7 @@ const bonuses = computed(() => farmBonusLines(modifiers.value));
                 @click="peasant.selectSeed(seed.id)">
                 <span class="flex justify-between items-center">
                     <span class="font-bold">Graine {{ seed.name }}</span>
-                    <span class="group relative text-xs text-gray-500 bg-gray-200 rounded-full px-2 py-1 cursor-help">
+                    <span v-if="peasant.farm.masteryEnabled" class="group relative text-xs text-gray-500 bg-gray-200 rounded-full px-2 py-1 cursor-help">
                         Niv. {{ level(seed.id) }}
                         <span role="tooltip"
                             class="hidden group-hover:flex flex-col gap-1 absolute right-0 top-full mt-1 z-20 w-64 p-2 rounded-sm bg-gray-900 text-white text-xs font-normal shadow-lg">
@@ -88,7 +88,7 @@ const bonuses = computed(() => farmBonusLines(modifiers.value));
                     {{ format(harvestYield(seed, level(seed.id), modifiers)) }} graines en {{ format(growthTime(seed, modifiers)) }} s
                     <template v-if="goldenSeedChance(modifiers) > 0">({{ (Math.round(goldenSeedChance(modifiers) * 1000) / 10).toLocaleString('fr-FR') }} % dorée)</template>
                 </span>
-                <ProgressBar :progress="exp(seed.id) / seed.expToNextLevel(level(seed.id))" />
+                <ProgressBar v-if="peasant.farm.masteryEnabled" :progress="exp(seed.id) / seed.expToNextLevel(level(seed.id))" />
             </button>
             <button v-else
                 class="px-3 py-2 rounded-sm border border-dashed border-gray-500 text-left disabled:opacity-50"

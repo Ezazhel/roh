@@ -18,6 +18,11 @@ export interface Farm {
     size: number;
     grid: (Cell | null)[];
     unlocked: string[];
+    /**
+     * Off during the first loop: no exp, no levels, no milestones. The meta layer (after the
+     * first full run) turns it on, and should clear `mastery` then so it starts from 0.
+     */
+    masteryEnabled: boolean;
     mastery: Record<string, Mastery>;
     /** Seeds planted since the start of the dynasty, by seed id */
     planted: Record<string, number>;
@@ -42,6 +47,7 @@ export function createFarm(size: number): Farm {
         size,
         grid: Array.from({ length: size * size }, () => null),
         unlocked: ['A'],
+        masteryEnabled: false,
         mastery: {},
         planted: {},
         harvested: 0,
@@ -57,11 +63,12 @@ export function getMastery(farm: Farm, seedId: string): Mastery {
     return (farm.mastery[seedId] ??= newMastery());
 }
 
+/** 0 while mastery is off. */
 export function masteryLevel(farm: Farm, seedId: string): number {
-    return farm.mastery[seedId]?.level ?? 0;
+    return farm.masteryEnabled ? (farm.mastery[seedId]?.level ?? 0) : 0;
 }
 
-/** The milestones reached by every seed, plus the upgrades: they apply to every harvest of the farm. */
+/** The milestones reached by every seed (none while mastery is off), plus the upgrades. */
 export function farmModifiers(farm: Farm): Modifier[] {
     const milestones = SEEDS.flatMap((seed) => reachedMilestones(seed, masteryLevel(farm, seed.id)).flatMap((milestone) => milestone.modifiers));
     return [...milestones, ...upgradeModifiers(farm.upgrades)];
@@ -82,7 +89,7 @@ export interface HarvestResult {
     golden: boolean;
 }
 
-/** Harvests a grown cell: gives seeds and mastery, the cell becomes empty. */
+/** Harvests a grown cell: gives seeds (and mastery when it is on), the cell becomes empty. */
 export function harvest(farm: Farm, wallet: SeedWallet, index: number): HarvestResult | null {
     const cell = farm.grid[index];
     if (!cell?.grown) return null;
@@ -96,7 +103,7 @@ export function harvest(farm: Farm, wallet: SeedWallet, index: number): HarvestR
     const seeds = (harvestYield(seed, masteryLevel(farm, seed.id), modifiers) + soilBonus) * (golden ? 2 : 1);
     wallet.seeds += seeds;
     farm.harvested += seeds;
-    addExp(getMastery(farm, seed.id), seed);
+    if (farm.masteryEnabled) addExp(getMastery(farm, seed.id), seed);
     return { seeds, golden };
 }
 
