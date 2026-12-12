@@ -3,6 +3,8 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { gameBus } from '@/core/bus';
 import { useFormat } from '@/composables/useFormat';
 import FloatingText from './FloatingText.vue';
+import { useItemDetailStore } from '@/stores/itemDetail';
+import { formatPercent } from '@/utils/format';
 import { BLOCKS, MINED_BLOCKS } from '@/core/data/blocks';
 import { resourceName } from '@/core/data/resources';
 import { blockAt, isAtSurface, SURFACE_Y, type MoveResult } from '@/core/miner/mine';
@@ -49,6 +51,27 @@ const stopTired = gameBus.on('minerTired', () => (message.value = "Plus assez d'
 function removeText(id: number) {
     const index = cellTexts.findIndex((text) => text.id === id);
     if (index >= 0) cellTexts.splice(index, 1);
+}
+
+const itemDetail = useItemDetailStore();
+/** The pickaxe in the detail panel, with what the upgrades add to its hits. */
+function showPickaxe() {
+    const pickaxe = miner.pickaxeDef;
+    const { stats } = miner;
+    itemDetail.show({
+        name: pickaxe.name,
+        quality: pickaxe.quality,
+        kind: 'Pioche',
+        stats: [
+            [`${format(pickaxe.damage)} dégât`, `${format(pickaxe.hitTime)} s par coup`],
+            [`${format(pickaxe.damage / pickaxe.hitTime)} dégât par seconde`, `${format(stats.hitEnergy)} énergie par coup`],
+        ],
+        lines: [
+            ...(stats.luckyHitChance > 0 ? [`${formatPercent(stats.luckyHitChance)} de chance de frapper double`] : []),
+            ...(stats.doubleLootChance > 0 ? [`${formatPercent(stats.doubleLootChance)} de chance de butin doublé`] : []),
+        ],
+        description: pickaxe.description,
+    });
 }
 
 function leave() {
@@ -183,7 +206,11 @@ onUnmounted(() => {
                 </button>
             </div>
         </div>
-        <p class="text-xs text-gray-700">⛏️ {{ miner.pickaxeDef.name }} : {{ format(miner.pickaxeDef.damage) }} dégât toutes les {{ format(miner.pickaxeDef.hitTime) }} s</p>
+        <button type="button" class="text-xs font-bold underline decoration-dotted cursor-help"
+            :style="{ color: '#6b7aa6' }" aria-describedby="item-detail"
+            @mouseenter="showPickaxe" @focus="showPickaxe" @mouseleave="itemDetail.hide()" @blur="itemDetail.hide()">
+            ⛏️ {{ miner.pickaxeDef.name }}
+        </button>
         <ul class="flex gap-4 text-xs text-gray-700" aria-label="Légende">
             <li v-for="block in minedBlocks" :key="block.id" class="flex items-center gap-1">
                 <span class="inline-block w-3 h-3 rounded-xs border border-black/25" :style="{ background: block.color }" />

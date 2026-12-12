@@ -7,6 +7,7 @@ import MinerSidebar from './components/MinerSidebar.vue';
 import PeasantView from './components/PeasantView.vue';
 import ResourceBar from './components/ResourceBar.vue';
 import NotificationToasts from './components/NotificationToasts.vue';
+import ItemDetailPanel from './components/ItemDetailPanel.vue';
 
 const dynasty = useDynastyStore();
 const view = ref<JobId>(dynasty.activeJob);
@@ -36,5 +37,6 @@ const TABS: { job: JobId, label: string }[] = [
             <MinerSidebar />
         </div>
         <NotificationToasts />
+        <ItemDetailPanel />
     </div>
 </template>
