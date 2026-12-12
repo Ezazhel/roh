@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { blockAt, createMine, exitMine, repairMine, rideElevator, SURFACE_Y, tryMove, updateMine, type Mine } from '@/core/miner/mine';
+import { blockAt, createMine, exitMine, lightAt, repairMine, rideElevator, SURFACE_Y, tryMove, updateMine, type Mine } from '@/core/miner/mine';
 import { createRng } from '@/core/rng';
 
 const resources = () => ({ soil: 0, stone: 0, ore: 0, copper: 0 });
 /** Fixed stats so the tests do not move with balancing. */
-const STATS = { energyMax: 20, energyRegen: 2, hitEnergy: 1, luckyHitChance: 0, doubleLootChance: 0, damage: 1, hitTime: 2 };
+const STATS = { energyMax: 20, energyRegen: 2, hitEnergy: 1, luckyHitChance: 0, doubleLootChance: 0, lightRadius: 2, damage: 1, hitTime: 2 };
 
 /** A mine whose first rows are all dirt, for predictable tests. */
 function dirtMine(energy = 20): Mine {
@@ -101,5 +101,18 @@ describe('elevator', () => {
         expect(mine.deepest).toBe(6);
         expect(blockAt(mine, 3, 2)).toBe('empty');
         expect(rideElevator(mine, 9)).toBe(false); // only from the surface
+    });
+});
+
+describe('light', () => {
+    it('lit near the miner, dim just past the lantern, dark beyond; dug cells stay seen', () => {
+        const mine = dirtMine();
+        rideElevator(mine, 5); // miner at (3, 4), the shaft above is dug
+        expect(lightAt(mine, 3, 6, 2)).toBe('lit');
+        expect(lightAt(mine, 3, 7, 2)).toBe('dim');
+        expect(lightAt(mine, 3, 9, 2)).toBe('dark');
+        expect(lightAt(mine, 3, 9, 5)).toBe('lit'); // a better lantern
+        expect(lightAt(mine, 3, 0, 2)).toBe('lit'); // dug shaft
+        expect(lightAt(mine, 0, SURFACE_Y, 2)).toBe('lit');
     });
 });

@@ -3,7 +3,7 @@ import { createMine, tryMove, updateMine, type Mine, type MinerStats } from '@/c
 import { createRng } from '@/core/rng';
 
 const resources = () => ({ soil: 0, stone: 0, ore: 0, copper: 0 });
-const STATS: MinerStats = { energyMax: 20, energyRegen: 0, hitEnergy: 1, luckyHitChance: 0, doubleLootChance: 0, damage: 1, hitTime: 2 };
+const STATS: MinerStats = { energyMax: 20, energyRegen: 0, hitEnergy: 1, luckyHitChance: 0, doubleLootChance: 0, lightRadius: 2, damage: 1, hitTime: 2 };
 
 function rockMine(energy = 20): Mine {
     const mine = createMine(energy, createRng(1));

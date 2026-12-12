@@ -127,6 +127,15 @@ export const MINER_UPGRADES: UpgradeDef[] = [
         effect: (level) => `L'ascenseur descend jusqu'à la profondeur ${ELEVATOR_STOPS[level - 1]}`,
     },
     {
+        id: 'lantern',
+        name: 'Lanterne',
+        currency: 'soil',
+        maxLevel: 4,
+        cost: (level) => Math.round(30 * 2 ** level),
+        modifiers: (level) => [{ stat: 'lightRadius', flat: level }],
+        effect: (level) => `Éclaire à ${2 + level} cases autour du mineur`,
+    },
+    {
         id: 'training',
         name: 'Entraînement',
         currency: 'soil',

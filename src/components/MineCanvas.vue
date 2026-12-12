@@ -11,11 +11,13 @@ import { HAND_OVER } from '@/core/generation';
 import { formatPercent } from '@/utils/format';
 import { BLOCKS, MINED_BLOCKS } from '@/core/data/blocks';
 import { resourceName } from '@/core/data/resources';
-import { blockAt, isAtSurface, SURFACE_Y, type MoveResult } from '@/core/miner/mine';
+import { blockAt, isAtSurface, lightAt, SURFACE_Y, type MoveResult } from '@/core/miner/mine';
 import ProgressBar from './ProgressBar.vue';
 import { useMinerStore } from '@/stores/miner';
 
 const CELL = 48;
+/** Colour of the cells the lantern does not reach. */
+const DARKNESS = '#0b0b0f';
 const VIEW_ROWS = 11;
 /** Rows kept visible above the miner. */
 const ROWS_ABOVE = 4;
@@ -121,11 +123,26 @@ function draw() {
         const y = topRow + row;
         for (let x = 0; x < mine.width; x++) {
             const block = blockAt(mine, x, y) ?? 'empty';
+            const light = lightAt(mine, x, y, miner.stats.lightRadius);
+            if (light === 'dark') {
+                context.fillStyle = DARKNESS;
+                context.fillRect(x * CELL, row * CELL, CELL, CELL);
+                continue;
+            }
             context.fillStyle = y === SURFACE_Y ? '#bfe3f5' : BLOCKS[block].color;
             context.fillRect(x * CELL, row * CELL, CELL, CELL);
             if (block !== 'empty') {
                 context.strokeStyle = 'rgba(0, 0, 0, 0.25)';
                 context.strokeRect(x * CELL + 0.5, row * CELL + 0.5, CELL - 1, CELL - 1);
+            }
+            if (light === 'dim') {
+                context.fillStyle = 'rgba(11, 11, 15, 0.65)';
+                context.fillRect(x * CELL, row * CELL, CELL, CELL);
+                // Copper glints in the half-light.
+                if (block === 'copper') {
+                    context.fillStyle = 'rgba(255, 170, 90, 0.9)';
+                    context.fillRect(x * CELL + CELL / 2 - 3, row * CELL + CELL / 2 - 3, 6, 6);
+                }
             }
         }
         if (y === SURFACE_Y) {

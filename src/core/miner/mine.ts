@@ -57,6 +57,8 @@ export interface MinerStats {
     luckyHitChance: number;
     /** Chance that a broken block gives twice its loot */
     doubleLootChance: number;
+    /** Cells the miner sees around him, from his lantern */
+    lightRadius: number;
     /** From the pickaxe: damage per hit */
     damage: number;
     /** From the pickaxe: seconds between two hits */
@@ -64,7 +66,7 @@ export interface MinerStats {
 }
 
 /** Stats that upgrades and meals change; damage and hit time come from the pickaxe. */
-export type MinerStat = 'energyMax' | 'energyRegen' | 'hitEnergy' | 'luckyHitChance' | 'doubleLootChance';
+export type MinerStat = 'energyMax' | 'energyRegen' | 'hitEnergy' | 'luckyHitChance' | 'doubleLootChance' | 'lightRadius';
 
 export const BASE_MINER_STATS: Record<MinerStat, number> = {
     energyMax: 5,
@@ -72,7 +74,19 @@ export const BASE_MINER_STATS: Record<MinerStat, number> = {
     hitEnergy: 1,
     luckyHitChance: 0,
     doubleLootChance: 0,
+    lightRadius: 2,
 };
+
+/** How well a cell is seen: lit, in the half-light just past the lantern, or dark. */
+export type Light = 'lit' | 'dim' | 'dark';
+
+/** The surface and dug cells are always seen; blocks only near the miner's lantern. */
+export function lightAt(mine: Mine, x: number, y: number, radius: number): Light {
+    if (y === SURFACE_Y || blockAt(mine, x, y) === 'empty') return 'lit';
+    const distance = Math.hypot(x - mine.player.x, y - mine.player.y);
+    if (distance <= radius) return 'lit';
+    return distance <= radius + 1 ? 'dim' : 'dark';
+}
 
 export type MoveResult = 'moved' | 'mining' | 'blocked' | 'tired' | 'busy';
 

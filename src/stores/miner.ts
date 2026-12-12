@@ -65,6 +65,7 @@ export const useMinerStore = defineStore('miner', {
                 hitEnergy: stat('hitEnergy'),
                 luckyHitChance: Math.min(stat('luckyHitChance'), 1),
                 doubleLootChance: Math.min(stat('doubleLootChance'), 1),
+                lightRadius: stat('lightRadius'),
                 damage: this.pickaxeDef.damage,
                 hitTime: this.pickaxeDef.hitTime,
             };
