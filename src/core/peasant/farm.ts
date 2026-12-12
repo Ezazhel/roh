@@ -6,7 +6,7 @@ import { upgradeModifiers, type UpgradeLevels } from "@/core/upgrades";
 import { newSoil, soilGrowthTimeFactor, soilYieldBonus, wateringStats, type Soil, type WateringCan } from "./watering";
 import { WATERING_BASE } from "@/core/data/watering";
 import { eventModifiers, rollNextEventIn, type FarmEvent } from "./events";
-import type { Order } from "./orders";
+import type { Order } from "@/core/orders";
 import { GOOD_WINDOW, PERFECT_BONUS, PERFECT_WINDOW, type HarvestTiming } from "@/core/data/timing";
 import { addExp, goldenSeedChance, growthTime, harvestYield, newMastery, reachedMilestones, type Mastery } from "./mastery";
 

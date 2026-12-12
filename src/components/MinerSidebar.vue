@@ -8,10 +8,12 @@ import type { SidebarTab } from './sidebarMenu';
 import { useFormat } from '@/composables/useFormat';
 import { MINER_UPGRADES } from '@/core/data/upgrades';
 import UpgradeList from './UpgradeList.vue';
+import VillageOrders from './VillageOrders.vue';
 
 /** Energy, depth and the legend sit under the mine; the sidebar is for the stomach. */
-const TABS: SidebarTab<'mine' | 'upgrades' | 'settings'>[] = [
+const TABS: SidebarTab<'mine' | 'quests' | 'upgrades' | 'settings'>[] = [
     { id: 'mine', label: 'Estomac', icon: '🍲' },
+    { id: 'quests', label: 'Commandes', icon: '📜' },
     { id: 'upgrades', label: 'Améliorations', icon: '⬆️' },
     { id: 'settings', label: 'Paramètres', icon: '⚙️' },
 ];
@@ -59,6 +61,10 @@ const eaten = (mealId: string) => miner.diet.eaten[mealId] ?? 0;
             </button>
         </div>
       </div>
+      </template>
+      <template #quests>
+        <VillageOrders :board="miner.quests" title="Commandes du village" hint="Le village paie en graines ; une commande rare paie en cuivre."
+            @claim="miner.claimQuest" @reroll="miner.rerollQuest" />
       </template>
       <template #upgrades>
         <UpgradeList :upgrades="MINER_UPGRADES" :levels="miner.upgrades" :revealed="miner.revealedUpgrades" @buy="miner.buyUpgrade" />

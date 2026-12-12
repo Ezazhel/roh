@@ -134,7 +134,8 @@ const bonuses = computed(() => farmBonusLines(modifiers.value));
         </section>
       </template>
       <template #orders>
-        <VillageOrders />
+        <VillageOrders :board="peasant.farm" title="Commandes du village" hint="Récolte ce que le village demande pour une récompense."
+            @claim="peasant.claimOrder" @reroll="peasant.rerollOrder" />
       </template>
       <template #settings>
         <SettingsPanel />

@@ -1,12 +1,19 @@
 import { gameBus } from "@/core/bus";
-import { fillOrders, recordHarvest } from "@/core/peasant/orders";
+import { fillOrders, recordEvent, repairOrders } from "@/core/orders";
+import { farmOrders } from "@/core/peasant/orders";
+import { minerQuests } from "@/core/miner/quests";
 import { usePeasantStore } from "@/stores/peasant";
+import { useMinerStore } from "@/stores/miner";
 
 /**
- * Village orders: one always waits, and every harvest counts toward it.
- * Call after loading, so a save without orders gets one at once.
+ * Farm orders and miner quests: one always waits on each board, and game events count toward them.
+ * Call after loading, so a save without orders gets them at once.
  */
 export function startOrders() {
-    fillOrders(usePeasantStore().farm);
-    gameBus.on('cropHarvested', ({ seedId }) => recordHarvest(usePeasantStore().farm, seedId));
+    const farm = usePeasantStore().farm;
+    repairOrders(farm);
+    fillOrders(farm, farmOrders(farm.unlocked));
+    fillOrders(useMinerStore().quests, minerQuests);
+    gameBus.on('cropHarvested', ({ seedId }) => recordEvent(usePeasantStore().farm, { kind: 'harvest', seedId }));
+    gameBus.on('blockMined', ({ block, depth }) => recordEvent(useMinerStore().quests, { kind: 'mine', block, depth }));
 }

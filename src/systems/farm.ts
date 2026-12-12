@@ -1,7 +1,7 @@
 import { farmModifiers, grow } from "@/core/peasant/farm";
 import { drySoil, wateringStats } from "@/core/peasant/watering";
 import { updateEvents } from "@/core/peasant/events";
-import { updateOrders } from "@/core/peasant/orders";
+import { updateOrders } from "@/core/orders";
 import { useDynastyStore } from "@/stores/dynasty";
 import { usePeasantStore } from "@/stores/peasant";
 import type { GameSystem } from "@/types/gameSystem";

@@ -3,6 +3,9 @@ import { BASE_MINER_STATS, createMine, exitMine, tryMove, type Mine, type MinerS
 import { getPickaxe, type PickaxeDef } from "@/core/data/pickaxes";
 import { createDiet, dietModifiers, eat, getMeal, milestonesReached, type Diet } from "@/core/miner/food";
 import { gameBus } from "@/core/bus";
+import { claimOrder, rerollOrder, type OrderBoard } from "@/core/orders";
+import { minerQuests } from "@/core/miner/quests";
+import { createRng } from "@/core/rng";
 import { buyUpgrade, upgradeLevel, upgradeModifiers, type UpgradeLevels } from "@/core/upgrades";
 import { computeStat, type Modifier } from "@/core/stats";
 import { useResourcesStore } from "./resources";
@@ -14,6 +17,8 @@ interface State {
     upgrades: UpgradeLevels;
     /** Miner upgrades shown once their requirements were met (none have requirements yet) */
     revealedUpgrades: string[];
+    /** Village quests for the miner */
+    quests: OrderBoard;
     /** Meal counters last for the whole dynasty. */
     diet: Diet;
 }
@@ -25,6 +30,7 @@ export const useMinerStore = defineStore('miner', {
         pickaxe: { tier: 0 },
         upgrades: {},
         revealedUpgrades: [],
+        quests: { rng: createRng(), orders: [], nextOrderId: 1, orderRerollIn: 0 },
     }),
     getters: {
         modifiers(): Modifier[] {
@@ -50,6 +56,12 @@ export const useMinerStore = defineStore('miner', {
     actions: {
         move(dx: number, dy: number): MoveResult {
             return tryMove(this.mine, dx, dy, this.stats.hitEnergy);
+        },
+        claimQuest(id: number) {
+            return claimOrder(this.quests, useResourcesStore(), id, minerQuests);
+        },
+        rerollQuest(id: number) {
+            return rerollOrder(this.quests, id, minerQuests);
         },
         buyUpgrade(upgradeId: string) {
             if (!buyUpgrade(this.upgrades, useResourcesStore(), upgradeId)) return;
