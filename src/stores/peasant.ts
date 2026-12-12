@@ -32,7 +32,11 @@ export const usePeasantStore = defineStore('peasant', {
             if (useDynastyStore().activeJob !== 'peasant') return null; // a passive farm is frozen
             const wallet = useResourcesStore();
             const cell = this.farm.grid[index];
-            if (cell?.grown) return harvest(this.farm, wallet, index);
+            if (cell?.grown) {
+                const result = harvest(this.farm, wallet, index);
+                if (result) gameBus.emit('cropHarvested', result);
+                return result;
+            }
             if (!cell && this.selectedSeedId) plant(this.farm, wallet, index, this.selectedSeedId);
             return null;
         },

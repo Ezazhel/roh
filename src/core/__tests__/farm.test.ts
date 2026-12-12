@@ -24,7 +24,7 @@ describe('farm', () => {
         expect(farm.grid[0]?.grown).toBe(false);
         grow(farm, 0.2);
         expect(farm.grid[0]?.grown).toBe(true);
-        expect(harvest(farm, wallet, 0)).toEqual({ seeds: 2, golden: false });
+        expect(harvest(farm, wallet, 0)).toEqual({ seedId: 'A', seeds: 3, golden: false, timing: 'perfect' }); // ripe 0,1 s ago
         expect(farm.grid[0]).toBeNull();
         expect(farm.mastery.A).toBeUndefined(); // mastery is off in the first loop
     });

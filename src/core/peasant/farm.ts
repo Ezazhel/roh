@@ -4,6 +4,7 @@ import type { Modifier } from "@/core/stats";
 import { upgradeModifiers, type UpgradeLevels } from "./upgrades";
 import { newSoil, soilGrowthTimeFactor, soilYieldBonus, wateringStats, type Soil, type WateringCan } from "./watering";
 import { WATERING_BASE } from "@/core/data/watering";
+import { GOOD_WINDOW, PERFECT_BONUS, PERFECT_WINDOW, type HarvestTiming } from "@/core/data/timing";
 import { addExp, goldenSeedChance, growthTime, harvestYield, newMastery, reachedMilestones, type Mastery } from "./mastery";
 
 export interface Cell {
@@ -11,6 +12,8 @@ export interface Cell {
     /** 0 to 1 */
     progress: number;
     grown: boolean;
+    /** Seconds since the crop became grown; null when it ripened while the player was away */
+    ripeFor?: number | null;
 }
 
 export interface Farm {
@@ -84,9 +87,19 @@ export function unlockSeed(farm: Farm, wallet: SeedWallet, seedId: string): bool
 }
 
 export interface HarvestResult {
+    seedId: string;
     seeds: number;
     /** A golden seed doubled the seeds received */
     golden: boolean;
+    timing: HarvestTiming;
+}
+
+/** How close to ripening the crop is harvested. Unknown (old save, offline) counts as late. */
+export function harvestTiming(cell: Cell): HarvestTiming {
+    const ripeFor = cell.ripeFor;
+    if (ripeFor === undefined || ripeFor === null) return 'late';
+    if (ripeFor <= PERFECT_WINDOW) return 'perfect';
+    return ripeFor <= GOOD_WINDOW ? 'good' : 'late';
 }
 
 /** Harvests a grown cell: gives seeds (and mastery when it is on), the cell becomes empty. */
@@ -98,13 +111,14 @@ export function harvest(farm: Farm, wallet: SeedWallet, index: number): HarvestR
     if (!seed) return null;
     const modifiers = farmModifiers(farm);
     const golden = nextRandom(farm.rng) < goldenSeedChance(modifiers);
-    // Wet soil adds its seeds before the golden seed doubles the harvest.
-    const soilBonus = soilYieldBonus(farm.soil[index], wateringStats(modifiers));
-    const seeds = (harvestYield(seed, masteryLevel(farm, seed.id), modifiers) + soilBonus) * (golden ? 2 : 1);
+    // Wet soil and a perfect timing add their seeds before the golden seed doubles the harvest.
+    const timing = harvestTiming(cell);
+    const bonus = soilYieldBonus(farm.soil[index], wateringStats(modifiers)) + (timing === 'perfect' ? PERFECT_BONUS : 0);
+    const seeds = (harvestYield(seed, masteryLevel(farm, seed.id), modifiers) + bonus) * (golden ? 2 : 1);
     wallet.seeds += seeds;
     farm.harvested += seeds;
     if (farm.masteryEnabled) addExp(getMastery(farm, seed.id), seed);
-    return { seeds, golden };
+    return { seedId: seed.id, seeds, golden, timing };
 }
 
 /** Plants on an empty cell only: a grown cell has to be harvested first. */
@@ -117,17 +131,36 @@ export function plant(farm: Farm, wallet: SeedWallet, index: number, seedId: str
     return true;
 }
 
-/** Crops grow; wet soil makes them grow faster. */
-export function grow(farm: Farm, deltaTime: number) {
+/** Seconds the crop of a cell takes to grow from 0 to 1, soil included. */
+export function cellGrowthTime(farm: Farm, index: number, modifiers = farmModifiers(farm)): number {
+    const cell = farm.grid[index];
+    const seed = cell && getSeed(cell.seedId);
+    if (!seed) return Infinity;
+    return growthTime(seed, modifiers) * soilGrowthTimeFactor(farm.soil[index], wateringStats(modifiers));
+}
+
+/**
+ * Crops grow; wet soil makes them grow faster. Grown crops count the time since ripening,
+ * the part of the step past ripeness included, so a 50 ms step does not eat the perfect window.
+ * @param offline Catch-up after an absence: crops ripening now cannot be perfect
+ */
+export function grow(farm: Farm, deltaTime: number, offline = false) {
     const modifiers = farmModifiers(farm);
-    const stats = wateringStats(modifiers);
     farm.grid.forEach((cell, index) => {
-        if (!cell || cell.grown) return;
-        const seed = getSeed(cell.seedId);
-        if (!seed) return;
-        const time = growthTime(seed, modifiers) * soilGrowthTimeFactor(farm.soil[index], stats);
-        cell.progress = Math.min(cell.progress + deltaTime / time, 1);
-        if (cell.progress >= 1) cell.grown = true;
+        if (!cell) return;
+        if (cell.grown) {
+            if (typeof cell.ripeFor === 'number') cell.ripeFor += deltaTime;
+            return;
+        }
+        const time = cellGrowthTime(farm, index, modifiers);
+        const progress = cell.progress + deltaTime / time;
+        if (progress < 1) {
+            cell.progress = progress;
+            return;
+        }
+        cell.progress = 1;
+        cell.grown = true;
+        cell.ripeFor = offline ? null : (progress - 1) * time;
     });
 }
 

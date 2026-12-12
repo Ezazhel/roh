@@ -3,6 +3,7 @@ import { drySoil, wateringStats } from "@/core/peasant/watering";
 import { useDynastyStore } from "@/stores/dynasty";
 import { usePeasantStore } from "@/stores/peasant";
 import type { GameSystem } from "@/types/gameSystem";
+import { isCatchingUp } from "@/core/gameLoop";
 
 /**
  * Active peasant: crops grow (faster on wet soil) and soils dry. Watering is a player action
@@ -13,7 +14,7 @@ export const farmSystem: GameSystem = {
     update: (deltaTime) => {
         if (useDynastyStore().activeJob !== 'peasant') return;
         const farm = usePeasantStore().farm;
-        grow(farm, deltaTime);
+        grow(farm, deltaTime, isCatchingUp());
         drySoil(farm.soil, deltaTime, wateringStats(farmModifiers(farm)));
     },
 };

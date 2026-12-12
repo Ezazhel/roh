@@ -29,11 +29,23 @@ function tick(deltaTime: number) {
  */
 export function catchUp(seconds: number) {
     let remaining = Math.min(Math.max(seconds, 0), MAX_CATCH_UP);
-    while (remaining > 0) {
-        const dt = Math.min(CATCH_UP_STEP, remaining);
-        tick(dt);
-        remaining -= dt;
+    catchingUp = true;
+    try {
+        while (remaining > 0) {
+            const dt = Math.min(CATCH_UP_STEP, remaining);
+            tick(dt);
+            remaining -= dt;
+        }
+    } finally {
+        catchingUp = false;
     }
+}
+
+let catchingUp = false;
+
+/** True while replaying an absence: systems skip what needs the player (timing, events). */
+export function isCatchingUp(): boolean {
+    return catchingUp;
 }
 
 let accumulator = 0;

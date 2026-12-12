@@ -99,8 +99,10 @@ describe('watering', () => {
         grow(farm, 11.25); // 15 s × 75 %
         expect(farm.grid[0]?.grown).toBe(true);
         expect(farm.grid[1]?.progress).toBeCloseTo(0.75);
+        farm.grid[0]!.ripeFor = 5; // harvested late: only the soil bonus
         expect(harvest(farm, wallet, 0)?.seeds).toBe(3); // 2 + 1
         grow(farm, 3.75);
+        farm.grid[1]!.ripeFor = 5;
         expect(harvest(farm, wallet, 1)?.seeds).toBe(2); // dry soil: no bonus
     });
 });
