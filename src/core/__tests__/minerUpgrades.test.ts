@@ -32,3 +32,26 @@ describe('miner upgrades', () => {
         expect(miner.stats.hitTime).toBe(2); // the pickaxe's pace, not an upgrade
     });
 });
+
+describe('the well', () => {
+    it('each tier costs another resource, capped at 5; the stop is chosen within reach', () => {
+        setActivePinia(createPinia());
+        const miner = useMinerStore();
+        const resources = useResourcesStore();
+        Object.assign(resources, { soil: 1000, stone: 35, ore: 35, copper: 3 });
+        const paid: string[] = [];
+        for (let i = 0; i < 6; i++) {
+            const before = { ...resources.$state };
+            miner.buyUpgrade('well');
+            paid.push((['stone', 'ore', 'copper'] as const).filter((id) => resources[id] < before[id]).join());
+        }
+        expect(paid).toEqual(['stone', 'stone', 'ore', 'ore', 'copper', '']);
+        expect(miner.elevatorStops).toEqual([3, 6, 9, 12, 15]);
+        miner.chooseStop(2);
+        expect(miner.startDepth).toBe(6);
+        miner.chooseStop(10);
+        expect(miner.startDepth).toBe(15);
+        miner.chooseStop(-10);
+        expect(miner.startDepth).toBe(0);
+    });
+});

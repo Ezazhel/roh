@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockAt, createMine, exitMine, repairMine, SURFACE_Y, tryMove, updateMine, type Mine } from '@/core/miner/mine';
+import { blockAt, createMine, exitMine, repairMine, rideElevator, SURFACE_Y, tryMove, updateMine, type Mine } from '@/core/miner/mine';
 import { createRng } from '@/core/rng';
 
 const resources = () => ({ soil: 0, stone: 0, ore: 0, copper: 0 });
@@ -89,5 +89,17 @@ describe('expedition recap', () => {
         expect(mine.width).toBe(7);
         expect(mine.rows[0]).toHaveLength(7);
         expect(mine.player).toEqual({ x: 3, y: SURFACE_Y });
+    });
+});
+
+describe('elevator', () => {
+    it('takes the miner from the surface down to a stop, for free', () => {
+        const mine = dirtMine(5);
+        expect(rideElevator(mine, 6)).toBe(true);
+        expect(mine.player).toEqual({ x: 3, y: 5 });
+        expect(mine.energy).toBe(5);
+        expect(mine.deepest).toBe(6);
+        expect(blockAt(mine, 3, 2)).toBe('empty');
+        expect(rideElevator(mine, 9)).toBe(false); // only from the surface
     });
 });

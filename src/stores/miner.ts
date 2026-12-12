@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { BASE_MINER_STATS, createMine, exitMine, tryMove, type ExpeditionRecap, type Mine, type MinerStat, type MinerStats, type MoveResult } from "@/core/miner/mine";
+import { BASE_MINER_STATS, createMine, exitMine, rideElevator, tryMove, type ExpeditionRecap, type Mine, type MinerStat, type MinerStats, type MoveResult } from "@/core/miner/mine";
 import { getPickaxe, type PickaxeDef } from "@/core/data/pickaxes";
 import { createDiet, dietModifiers, eat, getMeal, milestonesReached, type Diet } from "@/core/miner/food";
 import { gameBus } from "@/core/bus";
@@ -7,6 +7,7 @@ import { claimOrder, rerollOrder, type OrderBoard } from "@/core/orders";
 import { minerQuests } from "@/core/miner/quests";
 import { createRng } from "@/core/rng";
 import { buyUpgrade, upgradeLevel, upgradeModifiers, type UpgradeLevels } from "@/core/upgrades";
+import { ELEVATOR_STOPS } from "@/core/data/upgrades";
 import { computeStat, type Modifier } from "@/core/stats";
 import { useResourcesStore } from "./resources";
 import { useDynastyStore } from "./dynasty";
@@ -23,6 +24,8 @@ interface State {
     quests: OrderBoard;
     /** The last expedition, shown instead of the mine until the player closes it */
     recap: ExpeditionRecap | null;
+    /** Elevator stop chosen for the next descent: 0 is the surface, n is ELEVATOR_STOPS[n - 1] */
+    startStop: number;
     /** Meal counters last for the whole dynasty. */
     diet: Diet;
 }
@@ -36,10 +39,19 @@ export const useMinerStore = defineStore('miner', {
         revealedUpgrades: [],
         quests: { rng: createRng(), orders: [], nextOrderId: 1, orderRerollIn: 0 },
         recap: null,
+        startStop: 0,
     }),
     getters: {
         modifiers(): Modifier[] {
             return [...dietModifiers(this.diet), ...upgradeModifiers(this.upgrades)];
+        },
+        /** Elevator stops the well reaches. */
+        elevatorStops(): number[] {
+            return ELEVATOR_STOPS.slice(0, upgradeLevel(this.upgrades, 'well'));
+        },
+        /** Depth of the chosen stop, 0 for the surface. */
+        startDepth(): number {
+            return this.elevatorStops[Math.min(this.startStop, this.elevatorStops.length) - 1] ?? 0;
         },
         pickaxeDef(): PickaxeDef {
             return getPickaxe(this.pickaxe.tier);
@@ -61,6 +73,8 @@ export const useMinerStore = defineStore('miner', {
     actions: {
         move(dx: number, dy: number): MoveResult {
             if (useDynastyStore().activeJob !== 'miner') return 'blocked'; // a resting mine
+            // Going down from the surface with a stop chosen: the elevator.
+            if (dy > 0 && this.startDepth > 0 && rideElevator(this.mine, this.startDepth)) return 'moved';
             return tryMove(this.mine, dx, dy, this.stats.hitEnergy);
         },
         claimQuest(id: number) {
@@ -85,6 +99,10 @@ export const useMinerStore = defineStore('miner', {
         exitMine() {
             const recap = exitMine(this.mine);
             this.recap = useSettingsStore().showExpeditionRecap ? recap : null;
+        },
+        /** Picks the elevator stop for the next descent (arrows beside the mine). */
+        chooseStop(delta: number) {
+            this.startStop = Math.min(Math.max(this.startStop + delta, 0), this.elevatorStops.length);
         },
         closeRecap() {
             this.recap = null;

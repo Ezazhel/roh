@@ -17,8 +17,8 @@ export type UpgradeRequirement =
 export interface UpgradeDef {
     id: string;
     name: string;
-    /** What the upgrade is paid with */
-    currency: ResourceId;
+    /** What the upgrade is paid with; a function when each level costs another resource */
+    currency: ResourceId | ((level: number) => ResourceId);
     /** Hidden until every requirement is met; once revealed it stays visible. */
     requires?: UpgradeRequirement[];
     /** undefined: no maximum */
@@ -104,8 +104,28 @@ export const FARM_UPGRADES: UpgradeDef[] = [
     },
 ];
 
-/** The miner's upgrades, paid in soil (every broken block gives some). */
+/** Depths the elevator stops at: level n of the well reaches ELEVATOR_STOPS[n - 1]. */
+export const ELEVATOR_STOPS = [3, 6, 9, 12, 15];
+/** Each tier of the well costs a rarer resource: stone, then ore, then copper. */
+const WELL_COSTS: { resource: ResourceId, amount: number }[] = [
+    { resource: 'stone', amount: 10 },
+    { resource: 'stone', amount: 25 },
+    { resource: 'ore', amount: 10 },
+    { resource: 'ore', amount: 25 },
+    { resource: 'copper', amount: 3 },
+];
+
+/** The miner's upgrades, paid in soil (every broken block gives some), except the well. */
 export const MINER_UPGRADES: UpgradeDef[] = [
+    {
+        id: 'well',
+        name: 'Puits',
+        currency: (level) => WELL_COSTS[level]?.resource ?? 'copper',
+        maxLevel: ELEVATOR_STOPS.length,
+        cost: (level) => WELL_COSTS[level]?.amount ?? Infinity,
+        modifiers: () => [],
+        effect: (level) => `L'ascenseur descend jusqu'à la profondeur ${ELEVATOR_STOPS[level - 1]}`,
+    },
     {
         id: 'training',
         name: 'Entraînement',

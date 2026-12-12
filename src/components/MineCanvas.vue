@@ -187,13 +187,25 @@ onUnmounted(() => {
     <div class="flex flex-col items-center gap-2 py-4">
         <ExpeditionRecap v-if="miner.recap" :recap="miner.recap" :style="{ width: `${miner.mine.width * CELL}px`, minHeight: `${VIEW_ROWS * CELL}px` }"
             @close="miner.closeRecap()" />
-        <div v-show="!miner.recap" class="relative">
+        <div v-show="!miner.recap" class="flex items-center gap-2">
+        <div class="relative">
             <canvas ref="canvas" class="block border border-gray-900 rounded-sm"
                 :style="{ width: `${miner.mine.width * CELL}px`, height: `${VIEW_ROWS * CELL}px` }" />
             <div v-for="text in cellTexts" :key="text.id" class="absolute pointer-events-none"
                 :style="{ left: `${text.x * CELL}px`, top: `${(text.y - topRow) * CELL}px`, width: `${CELL}px`, height: `${CELL}px` }">
                 <FloatingText :text="text.text" :variant="text.variant" :top="text.top" @done="removeText(text.id)" />
             </div>
+        </div>
+        <!-- Elevator: choose where the next descent starts. -->
+        <div v-if="miner.elevatorStops.length" class="flex flex-col items-center gap-1 w-20 text-xs text-center" role="group" aria-labelledby="elevator-title">
+            <b id="elevator-title">Ascenseur</b>
+            <button type="button" class="w-10 h-10 rounded-sm border border-gray-900 bg-white text-lg disabled:opacity-40"
+                aria-label="Départ moins profond" :disabled="!isAtSurface(miner.mine) || miner.startStop === 0" @click="miner.chooseStop(-1)">▲</button>
+            <span class="tabular-nums" aria-live="polite">{{ miner.startDepth ? `Profondeur ${miner.startDepth}` : 'Surface' }}</span>
+            <button type="button" class="w-10 h-10 rounded-sm border border-gray-900 bg-white text-lg disabled:opacity-40"
+                aria-label="Départ plus profond" :disabled="!isAtSurface(miner.mine) || miner.startStop >= miner.elevatorStops.length" @click="miner.chooseStop(1)">▼</button>
+            <span v-if="isAtSurface(miner.mine) && miner.startDepth" class="text-gray-600">Descends (↓) pour prendre l'ascenseur</span>
+        </div>
         </div>
         <p v-if="resting" class="text-sm text-gray-600" :style="{ width: `${miner.mine.width * CELL}px` }">
             <b>Mine au repos</b> : le mineur a passé la main, elle ne produit plus rien.

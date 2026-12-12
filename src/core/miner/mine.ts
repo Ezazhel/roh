@@ -239,6 +239,19 @@ export function updateMine(mine: Mine, deltaTime: number, stats: MinerStats, res
 }
 
 /**
+ * Takes the elevator from the surface down to `depth`: the shaft above is dug, at no energy cost.
+ * @returns false when the miner is not at the surface
+ */
+export function rideElevator(mine: Mine, depth: number): boolean {
+    if (!isAtSurface(mine) || mine.action || depth < 1) return false;
+    const { x } = mine.player;
+    ensureRows(mine, depth - 1);
+    for (let y = 0; y < depth; y++) mine.rows[y]![x] = 'empty';
+    enter(mine, x, depth - 1);
+    return true;
+}
+
+/**
  * Leaves the mine, back to the surface; the next expedition gets a new mine.
  * @returns What the expedition gathered
  */

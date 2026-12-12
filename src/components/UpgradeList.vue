@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import type { UpgradeDef } from '@/core/data/upgrades';
 import { resourceName } from '@/core/data/resources';
-import { isMaxed, isRevealed, nextCost, upgradeLevel, type UpgradeLevels } from '@/core/upgrades';
+import { isMaxed, isRevealed, nextCost, upgradeCurrency, upgradeLevel, type UpgradeLevels } from '@/core/upgrades';
 import { useResourcesStore } from '@/stores/resources';
 import { useFormat } from '@/composables/useFormat';
 
@@ -18,6 +18,7 @@ const format = useFormat();
 
 const level = (id: string) => upgradeLevel(props.levels, id);
 const cost = (id: string) => nextCost(props.levels, id);
+const currency = (upgrade: UpgradeDef) => upgradeCurrency(upgrade, level(upgrade.id));
 const shown = computed(() => props.upgrades.filter((upgrade) => isRevealed(upgrade, props.revealed)));
 </script>
 
@@ -37,9 +38,9 @@ const shown = computed(() => props.upgrades.filter((upgrade) => isRevealed(upgra
         <template v-if="!isMaxed(upgrade, level(upgrade.id))">
             <span class="text-xs text-gray-500">Niveau suivant : {{ upgrade.effect(level(upgrade.id) + 1) }}</span>
             <button class="mt-1 px-3 py-1 rounded-sm font-bold bg-amber-300 border border-amber-500 disabled:opacity-50"
-                :disabled="resources[upgrade.currency] < (cost(upgrade.id) ?? Infinity)"
+                :disabled="resources[currency(upgrade)] < (cost(upgrade.id) ?? Infinity)"
                 @click="emit('buy', upgrade.id)">
-                Améliorer : {{ format(cost(upgrade.id) ?? 0) }} {{ resourceName(upgrade.currency, cost(upgrade.id) ?? 0) }}
+                Améliorer : {{ format(cost(upgrade.id) ?? 0) }} {{ resourceName(currency(upgrade), cost(upgrade.id) ?? 0) }}
             </button>
         </template>
         <span v-else class="text-xs font-bold text-green-700">Niveau maximum</span>
