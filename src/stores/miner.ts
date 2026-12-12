@@ -3,6 +3,7 @@ import { BASE_MINER_STATS, createMine, exitMine, tryMove, type Mine, type MinerS
 import { getPickaxe, type PickaxeDef } from "@/core/data/pickaxes";
 import { createDiet, dietModifiers, eat, getMeal, milestonesReached, type Diet } from "@/core/miner/food";
 import { gameBus } from "@/core/bus";
+import { buyUpgrade, upgradeLevel, upgradeModifiers, type UpgradeLevels } from "@/core/upgrades";
 import { computeStat, type Modifier } from "@/core/stats";
 import { useResourcesStore } from "./resources";
 
@@ -10,6 +11,9 @@ interface State {
     mine: Mine;
     /** The pickaxe in hand; the blacksmith will forge better tiers. */
     pickaxe: { tier: number };
+    upgrades: UpgradeLevels;
+    /** Miner upgrades shown once their requirements were met (none have requirements yet) */
+    revealedUpgrades: string[];
     /** Meal counters last for the whole dynasty. */
     diet: Diet;
 }
@@ -19,10 +23,12 @@ export const useMinerStore = defineStore('miner', {
         mine: createMine(BASE_MINER_STATS.energyMax),
         diet: createDiet(),
         pickaxe: { tier: 0 },
+        upgrades: {},
+        revealedUpgrades: [],
     }),
     getters: {
         modifiers(): Modifier[] {
-            return dietModifiers(this.diet);
+            return [...dietModifiers(this.diet), ...upgradeModifiers(this.upgrades)];
         },
         pickaxeDef(): PickaxeDef {
             return getPickaxe(this.pickaxe.tier);
@@ -44,6 +50,10 @@ export const useMinerStore = defineStore('miner', {
     actions: {
         move(dx: number, dy: number): MoveResult {
             return tryMove(this.mine, dx, dy, this.stats.hitEnergy);
+        },
+        buyUpgrade(upgradeId: string) {
+            if (!buyUpgrade(this.upgrades, useResourcesStore(), upgradeId)) return;
+            gameBus.emit('upgradeBought', { id: upgradeId, level: upgradeLevel(this.upgrades, upgradeId) });
         },
         eat(mealId: string) {
             const meal = getMeal(mealId);

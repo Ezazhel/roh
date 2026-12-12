@@ -4,10 +4,11 @@ import { formatAmount, formatPercent as percent } from "@/utils/format";
 import { WATERING_BASE } from "./watering";
 import type { EquipmentId } from "@/core/bus";
 import type { ResourceId } from "./resources";
+import type { MinerStat } from "@/core/miner/mine";
 
 /** Another upgrade bought up to a level, or a piece of equipment owned. More kinds can join. */
-/** Stats upgrades can change; the miner's join with his upgrades. */
-export type UpgradeStat = FarmStat;
+/** Stats upgrades can change, on the farm and in the mine. */
+export type UpgradeStat = FarmStat | MinerStat;
 
 export type UpgradeRequirement =
     | { upgrade: string, level: number }
@@ -103,7 +104,52 @@ export const FARM_UPGRADES: UpgradeDef[] = [
     },
 ];
 
-export const MINER_UPGRADES: UpgradeDef[] = [];
+/** The miner's upgrades, paid in soil (every broken block gives some). */
+export const MINER_UPGRADES: UpgradeDef[] = [
+    {
+        id: 'training',
+        name: 'Entraînement',
+        currency: 'soil',
+        cost: (level) => Math.round(10 * COST_RATE ** level),
+        modifiers: (level) => [{ stat: 'energyMax', flat: level }],
+        effect: (level) => `+${level} d'énergie max`,
+    },
+    {
+        id: 'breath',
+        name: 'Souffle',
+        currency: 'soil',
+        cost: (level) => Math.round(10 * COST_RATE ** level),
+        modifiers: (level) => [{ stat: 'energyRegen', mult: 0.1 * level }],
+        effect: (level) => `+${percent(0.1 * level)} de régénération`,
+    },
+    {
+        id: 'thriftyHits',
+        name: 'Coups économes',
+        currency: 'soil',
+        maxLevel: 10,
+        cost: (level) => Math.round(25 * 1.5 ** level),
+        modifiers: (level) => [{ stat: 'hitEnergy', mult: -0.05 * level }],
+        effect: (level) => `-${percent(0.05 * level)} d'énergie par coup (${formatAmount(1 - 0.05 * level)})`,
+    },
+    {
+        id: 'luckyHit',
+        name: 'Coup chanceux',
+        currency: 'soil',
+        maxLevel: 10,
+        cost: (level) => Math.round(30 * 1.5 ** level),
+        modifiers: (level) => [{ stat: 'luckyHitChance', flat: 0.05 * level }],
+        effect: (level) => `${percent(0.05 * level)} de chance de frapper double`,
+    },
+    {
+        id: 'minerEye',
+        name: 'Œil du mineur',
+        currency: 'soil',
+        maxLevel: 10,
+        cost: (level) => Math.round(40 * 1.6 ** level),
+        modifiers: (level) => [{ stat: 'doubleLootChance', flat: 0.05 * level }],
+        effect: (level) => `${percent(0.05 * level)} de chance de butin doublé`,
+    },
+];
 
 /** Every upgrade; ids are unique across jobs. */
 export const UPGRADES: UpgradeDef[] = [...FARM_UPGRADES, ...MINER_UPGRADES];

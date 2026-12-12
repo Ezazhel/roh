@@ -6,10 +6,13 @@ import SettingsPanel from './SettingsPanel.vue';
 import SidebarMenu from './SidebarMenu.vue';
 import type { SidebarTab } from './sidebarMenu';
 import { useFormat } from '@/composables/useFormat';
+import { MINER_UPGRADES } from '@/core/data/upgrades';
+import UpgradeList from './UpgradeList.vue';
 
 /** Energy, depth and the legend sit under the mine; the sidebar is for the stomach. */
-const TABS: SidebarTab<'mine' | 'settings'>[] = [
+const TABS: SidebarTab<'mine' | 'upgrades' | 'settings'>[] = [
     { id: 'mine', label: 'Estomac', icon: '🍲' },
+    { id: 'upgrades', label: 'Améliorations', icon: '⬆️' },
     { id: 'settings', label: 'Paramètres', icon: '⚙️' },
 ];
 
@@ -56,6 +59,9 @@ const eaten = (mealId: string) => miner.diet.eaten[mealId] ?? 0;
             </button>
         </div>
       </div>
+      </template>
+      <template #upgrades>
+        <UpgradeList :upgrades="MINER_UPGRADES" :levels="miner.upgrades" :revealed="miner.revealedUpgrades" @buy="miner.buyUpgrade" />
       </template>
       <template #settings>
         <SettingsPanel />
