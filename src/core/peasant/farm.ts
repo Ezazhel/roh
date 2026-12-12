@@ -1,6 +1,7 @@
 import { getSeed, PLANT_COST, SEEDS } from "@/core/data/seeds";
 import { createRng, nextRandom, type Rng } from "@/core/rng";
 import type { Modifier } from "@/core/stats";
+import type { BlockId } from "@/core/data/blocks";
 import { upgradeModifiers, type UpgradeLevels } from "./upgrades";
 import { newSoil, soilGrowthTimeFactor, soilYieldBonus, wateringStats, type Soil, type WateringCan } from "./watering";
 import { WATERING_BASE } from "@/core/data/watering";
@@ -122,11 +123,23 @@ export function cellModifiers(farm: Farm, index: number, base = farmModifiers(fa
     return fromNeighbours.length ? [...base, ...fromNeighbours] : base;
 }
 
-export function unlockSeed(farm: Farm, wallet: SeedWallet, seedId: string): boolean {
-    const seed = getSeed(seedId);
-    if (!seed || farm.unlocked.includes(seedId)) return false;
-    if (wallet.seeds < seed.unlockCost) return false;
-    wallet.seeds -= seed.unlockCost;
+/**
+ * The seed the miner finds in this block, if any: the first seed not known yet
+ * whose discovery matches the block and depth, and whose chance roll succeeds.
+ */
+export function rollSeedDiscovery(farm: Pick<Farm, 'unlocked'>, block: BlockId, depth: number, rng: Rng): string | null {
+    for (const seed of SEEDS) {
+        const discovery = seed.discovery;
+        if (!discovery || farm.unlocked.includes(seed.id)) continue;
+        if (discovery.block !== block || depth < discovery.minDepth) continue;
+        if (nextRandom(rng) < discovery.chance) return seed.id;
+    }
+    return null;
+}
+
+/** The seed joins the farm. @returns false when it was known already */
+export function discoverSeed(farm: Farm, seedId: string): boolean {
+    if (!getSeed(seedId) || farm.unlocked.includes(seedId)) return false;
     farm.unlocked.push(seedId);
     return true;
 }

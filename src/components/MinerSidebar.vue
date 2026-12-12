@@ -9,6 +9,10 @@ import SettingsPanel from './SettingsPanel.vue';
 import SidebarMenu from './SidebarMenu.vue';
 import type { SidebarTab } from './sidebarMenu';
 import { useFormat } from '@/composables/useFormat';
+import { SEEDS } from '@/core/data/seeds';
+import { gameBus } from '@/core/bus';
+import { usePeasantStore } from '@/stores/peasant';
+import { onUnmounted, ref } from 'vue';
 
 const TABS: SidebarTab<'mine' | 'settings'>[] = [
     { id: 'mine', label: 'Mine', icon: '⛏️' },
@@ -25,6 +29,22 @@ const clock = (seconds: number) => {
 };
 const eaten = (mealId: string) => miner.diet.eaten[mealId] ?? 0;
 const minedBlocks = [BLOCKS.dirt, BLOCKS.rock, BLOCKS.hardRock];
+
+const peasant = usePeasantStore();
+/** Seeds the miner can find, found or not. */
+const findableSeeds = SEEDS.filter((seed) => seed.discovery);
+/** The last discovery, shown for a few seconds. */
+const discovery = ref<string | null>(null);
+let discoveryTimer: ReturnType<typeof setTimeout> | undefined;
+const stopListening = gameBus.on('seedDiscovered', ({ seedId }) => {
+    discovery.value = seedId;
+    clearTimeout(discoveryTimer);
+    discoveryTimer = setTimeout(() => (discovery.value = null), 6000);
+});
+onUnmounted(() => {
+    stopListening();
+    clearTimeout(discoveryTimer);
+});
 </script>
 
 <template>
@@ -41,6 +61,7 @@ const minedBlocks = [BLOCKS.dirt, BLOCKS.rock, BLOCKS.hardRock];
                 +{{ miner.stats.energyRegen.toFixed(1) }}/s, seulement à la surface
             </span>
         </div>
+        <p role="status" class="empty:hidden rounded-sm border border-green-600 bg-green-50 p-2 font-bold"><template v-if="discovery">🌱 Graine {{ discovery }} découverte ! Le prochain paysan pourra la planter.</template></p>
         <div class="rounded-sm border border-gray-900 bg-white p-2">
             <div><b>Profondeur</b> {{ miner.mine.player.y + 1 }}</div>
             <div class="text-xs text-gray-600">Record de l'expédition : {{ miner.mine.deepest }}</div>
@@ -50,6 +71,13 @@ const minedBlocks = [BLOCKS.dirt, BLOCKS.rock, BLOCKS.hardRock];
             Sortir de la mine
             <span class="block text-xs font-normal">La mine change à chaque expédition</span>
         </button>
+        <div class="rounded-sm border border-gray-900 bg-white p-2 flex flex-col gap-1">
+            <b>Graines à trouver</b>
+            <span v-for="seed in findableSeeds" :key="seed.id" class="text-xs">
+                <template v-if="peasant.farm.unlocked.includes(seed.id)">✓ Graine {{ seed.name }} trouvée</template>
+                <template v-else>○ Graine {{ seed.name }} : creuse la terre, profondeur {{ seed.discovery!.minDepth }} ou plus</template>
+            </span>
+        </div>
         <div class="flex flex-col gap-2">
             <b>Estomac</b>
             <div v-for="(slot, index) in miner.diet.stomach" :key="index"

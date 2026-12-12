@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { createFarm, farmModifiers, harvest, plant, unlockSeed, type Farm, type HarvestResult } from "@/core/peasant/farm";
+import { createFarm, farmModifiers, harvest, plant, discoverSeed, type Farm, type HarvestResult } from "@/core/peasant/farm";
 import { obtainWateringCan, pour, refillCan, wateringStats, type WateringStats } from "@/core/peasant/watering";
 import { buyUpgrade, upgradeLevel } from "@/core/peasant/upgrades";
 import { gameBus } from "@/core/bus";
@@ -79,8 +79,8 @@ export const usePeasantStore = defineStore('peasant', {
             if (useDynastyStore().activeJob !== 'peasant') return;
             refillCan(this.farm.wateringCan, this.wateringStats);
         },
-        unlockSeed(seedId: string) {
-            unlockSeed(this.farm, useResourcesStore(), seedId);
+        discoverSeed(seedId: string) {
+            return discoverSeed(this.farm, seedId);
         },
     },
 });

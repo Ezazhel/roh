@@ -47,6 +47,12 @@ const bonuses = computed(() => farmBonusLines(modifiers.value));
       <template #seeds>
         <div class="rounded-sm border border-gray-900 bg-white p-2 text-sm">
             <template v-if="dynasty.activeJob === 'peasant'">
+                <div class="flex justify-between items-baseline">
+                    <b>🎯 Objectif : {{ format(GENERATION_THRESHOLD) }} graines</b>
+                    <span class="text-xs tabular-nums">{{ format(Math.min(resources.seeds, GENERATION_THRESHOLD)) }} / {{ format(GENERATION_THRESHOLD) }}</span>
+                </div>
+                <ProgressBar :progress="Math.min(resources.seeds / GENERATION_THRESHOLD, 1)" />
+                <div class="text-xs text-gray-600 mb-2">Réunis-les pour passer la main : ton enfant deviendra mineur.</div>
                 <div>Héritage si tu passes la main :</div>
                 <div class="font-bold">{{ format(inheritedSeeds(peasant.farm)) }} graines</div>
                 <div class="text-xs text-gray-600">
@@ -90,16 +96,14 @@ const bonuses = computed(() => farmBonusLines(modifiers.value));
                     {{ format(harvestYield(seed, level(seed.id), modifiers)) }} graines en {{ format(growthTime(seed, modifiers)) }} s
                     <template v-if="goldenSeedChance(modifiers) > 0">({{ (Math.round(goldenSeedChance(modifiers) * 1000) / 10).toLocaleString('fr-FR') }} % dorée)</template>
                 </span>
+                <span v-if="seed.discovery" class="text-xs text-amber-800">⛏️ Trouvée par le mineur</span>
                 <span v-if="seed.neighbourBonus" class="text-xs text-violet-700">✨ Voisins : {{ seed.neighbourBonus.description }}</span>
                 <ProgressBar v-if="peasant.farm.masteryEnabled" :progress="exp(seed.id) / seed.expToNextLevel(level(seed.id))" />
             </button>
-            <button v-else
-                class="px-3 py-2 rounded-sm border border-dashed border-gray-500 text-left disabled:opacity-50"
-                :disabled="resources.seeds < seed.unlockCost"
-                @click="peasant.unlockSeed(seed.id)">
-                <span class="font-bold">Graine {{ seed.name }}</span>
-                <span class="block text-xs">Débloquer : {{ format(seed.unlockCost) }} graines</span>
-            </button>
+            <div v-else class="px-3 py-2 rounded-sm border border-dashed border-gray-500 text-left text-gray-600">
+                <span class="font-bold">Graine {{ seed.name }} : inconnue</span>
+                <span v-if="seed.discovery" class="block text-xs">{{ seed.discovery.hint }} Elle servira à la prochaine génération de paysans.</span>
+            </div>
         </template>
       </template>
       <template #upgrades>

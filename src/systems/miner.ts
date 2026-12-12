@@ -4,6 +4,7 @@ import { useDynastyStore } from "@/stores/dynasty";
 import { useMinerStore } from "@/stores/miner";
 import { useResourcesStore } from "@/stores/resources";
 import type { GameSystem } from "@/types/gameSystem";
+import { gameBus } from "@/core/bus";
 
 export const minerSystem: GameSystem = {
     id: 'miner',
@@ -11,6 +12,7 @@ export const minerSystem: GameSystem = {
         if (!useDynastyStore().isUnlocked('miner')) return;
         const miner = useMinerStore();
         digest(miner.diet, deltaTime);
-        updateMine(miner.mine, deltaTime, miner.stats, useResourcesStore());
+        const broken = updateMine(miner.mine, deltaTime, miner.stats, useResourcesStore());
+        if (broken) gameBus.emit('blockMined', broken);
     },
 };

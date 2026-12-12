@@ -1,4 +1,5 @@
 import type { HarvestResult } from "./peasant/farm";
+import type { BrokenBlock } from "./miner/mine";
 
 export type EquipmentId = 'wateringCan';
 
@@ -7,6 +8,8 @@ export interface GameEvents {
     upgradeBought: { id: string, level: number };
     equipmentObtained: { id: EquipmentId };
     cropHarvested: HarvestResult;
+    blockMined: BrokenBlock;
+    seedDiscovered: { seedId: string };
 }
 
 type Handler<T> = (payload: T) => void;

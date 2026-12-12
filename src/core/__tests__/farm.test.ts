@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getSeed, PLANT_COST } from '@/core/data/seeds';
-import { backfillPlanted, createFarm, farmModifiers, grow, harvest, masteryLevel, plant, unlockSeed } from '@/core/peasant/farm';
+import { backfillPlanted, createFarm, farmModifiers, grow, harvest, masteryLevel, plant, discoverSeed, rollSeedDiscovery } from '@/core/peasant/farm';
+import { createRng } from '@/core/rng';
 import { addExp, goldenSeedChance, growthTime, harvestYield } from '@/core/peasant/mastery';
 import { createRng } from '@/core/rng';
 import { computeStat } from '@/core/stats';
@@ -57,15 +58,28 @@ describe('farm', () => {
         expect(plant(farm, wallet, 0, 'A')).toBe(false);
     });
 
-    it('needs B to be unlocked once for 50 seeds', () => {
+    it('starts with A only; B can be planted once discovered', () => {
         const farm = createFarm(2);
-        const wallet = { seeds: 49 };
+        const wallet = { seeds: 10 };
+        expect(farm.unlocked).toEqual(['A']);
         expect(plant(farm, wallet, 0, 'B')).toBe(false);
-        expect(unlockSeed(farm, wallet, 'B')).toBe(false);
-        wallet.seeds = 51;
-        expect(unlockSeed(farm, wallet, 'B')).toBe(true);
-        expect(wallet.seeds).toBe(1);
+        expect(discoverSeed(farm, 'B')).toBe(true);
+        expect(discoverSeed(farm, 'B')).toBe(false);
         expect(plant(farm, wallet, 0, 'B')).toBe(true);
+    });
+
+    it('the miner finds B only in dirt, from depth 5, about 20 % of the time', () => {
+        const farm = createFarm(2);
+        const rng = createRng();
+        const finds = (block: 'dirt' | 'rock', depth: number) =>
+            Array.from({ length: 2000 }, () => rollSeedDiscovery(farm, block, depth, rng)).filter(Boolean).length;
+        expect(finds('dirt', 4)).toBe(0);
+        expect(finds('rock', 8)).toBe(0);
+        const rate = finds('dirt', 5) / 2000;
+        expect(rate).toBeGreaterThan(0.15);
+        expect(rate).toBeLessThan(0.25);
+        discoverSeed(farm, 'B');
+        expect(finds('dirt', 8)).toBe(0); // known already
     });
 
     it('counts the seeds planted and harvested', () => {

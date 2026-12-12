@@ -105,11 +105,22 @@ export function tryMove(mine: Mine, dx: number, dy: number): MoveResult {
     return 'mining';
 }
 
-/** Mining progress, then energy regeneration, which only happens at the surface. */
-export function updateMine(mine: Mine, deltaTime: number, stats: MinerStats, resources: Record<MinedResource, number>) {
+/** A block the miner just broke; depth 1 is the first row under the surface. */
+export interface BrokenBlock {
+    block: BlockId;
+    depth: number;
+}
+
+/**
+ * Mining progress, then energy regeneration, which only happens at the surface.
+ * @returns The block broken during this step, if any
+ */
+export function updateMine(mine: Mine, deltaTime: number, stats: MinerStats, resources: Record<MinedResource, number>): BrokenBlock | null {
+    let broken: BrokenBlock | null = null;
     if (mine.action) {
         const { x, y } = mine.action;
-        const block = BLOCKS[blockAt(mine, x, y) ?? 'empty'];
+        const blockId = blockAt(mine, x, y) ?? 'empty';
+        const block = BLOCKS[blockId];
         mine.action.progress += (deltaTime * stats.miningSpeed) / Math.max(block.mineTime, 0.001);
         if (mine.action.progress >= 1) {
             mine.action = null;
@@ -117,11 +128,13 @@ export function updateMine(mine: Mine, deltaTime: number, stats: MinerStats, res
             mine.rows[y]![x] = 'empty';
             if (block.drop) resources[block.drop]++;
             enter(mine, x, y);
+            broken = { block: blockId, depth: y + 1 };
         }
     } else if (isAtSurface(mine)) {
         mine.energy += stats.energyRegen * deltaTime;
     }
     mine.energy = Math.min(Math.max(mine.energy, 0), stats.energyMax);
+    return broken;
 }
 
 /** Leaves the mine, back to the surface; the next expedition gets a new mine. */
