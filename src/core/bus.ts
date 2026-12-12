@@ -1,6 +1,9 @@
+export type EquipmentId = 'wateringCan';
+
 /** Events the game emits; systems listen to react (unlocks, achievements later…). */
 export interface GameEvents {
     upgradeBought: { id: string, level: number };
+    equipmentObtained: { id: EquipmentId };
 }
 
 type Handler<T> = (payload: T) => void;

@@ -24,16 +24,22 @@ describe('upgrade requirements', () => {
     it('Semences vigoureuses shows once Gain de graines reaches level 5, and stays shown', () => {
         const farm = createFarm(2);
         farm.upgrades.seedYield = 4;
-        expect(revealUpgrades(farm.upgrades, farm.revealedUpgrades)).toEqual([]);
+        expect(revealUpgrades({ levels: farm.upgrades, equipment: [] }, farm.revealedUpgrades)).toEqual([]);
         expect(isRevealed(baseYield, farm.revealedUpgrades)).toBe(false);
 
         farm.upgrades.seedYield = 5;
-        expect(revealUpgrades(farm.upgrades, farm.revealedUpgrades)).toEqual(['baseYield']);
+        expect(revealUpgrades({ levels: farm.upgrades, equipment: [] }, farm.revealedUpgrades)).toEqual(['baseYield']);
         expect(isRevealed(baseYield, farm.revealedUpgrades)).toBe(true);
-        expect(revealUpgrades(farm.upgrades, farm.revealedUpgrades)).toEqual([]); // only once
+        expect(revealUpgrades({ levels: farm.upgrades, equipment: [] }, farm.revealedUpgrades)).toEqual([]); // only once
 
         farm.upgrades.seedYield = 0; // e.g. a future prestige reset
         expect(isRevealed(baseYield, farm.revealedUpgrades)).toBe(true);
+    });
+
+    it('watering upgrades show once the watering can is owned', () => {
+        const revealed: string[] = [];
+        expect(revealUpgrades({ levels: {}, equipment: [] }, revealed)).toEqual([]);
+        expect(revealUpgrades({ levels: {}, equipment: ['wateringCan'] }, revealed)).toEqual(['canRefill', 'wetSoil']);
     });
 
     it('upgrades without requirement are always shown', () => {

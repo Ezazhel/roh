@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { createFarm, farmModifiers, harvest, plant, unlockSeed, type Farm, type HarvestResult } from "@/core/peasant/farm";
-import { pour, refillCan, wateringStats, type WateringStats } from "@/core/peasant/watering";
+import { obtainWateringCan, pour, refillCan, wateringStats, type WateringStats } from "@/core/peasant/watering";
 import { buyUpgrade, upgradeLevel } from "@/core/peasant/upgrades";
 import { gameBus } from "@/core/bus";
 import { useDynastyStore } from "./dynasty";
@@ -45,6 +45,12 @@ export const usePeasantStore = defineStore('peasant', {
             const soil = this.farm.soil[index];
             if (!soil || useDynastyStore().activeJob !== 'peasant') return;
             pour(soil, this.farm.wateringCan, this.wateringStats);
+        },
+        /** Given by the blacksmith (not built yet). */
+        obtainWateringCan() {
+            if (this.farm.wateringCan.owned) return;
+            obtainWateringCan(this.farm.wateringCan, this.wateringStats);
+            gameBus.emit('equipmentObtained', { id: 'wateringCan' });
         },
         refillCan() {
             if (useDynastyStore().activeJob !== 'peasant') return;

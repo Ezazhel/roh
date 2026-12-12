@@ -110,7 +110,7 @@ const bonuses = computed(() => farmBonusLines(modifiers.value));
             </ul>
             <p v-else class="text-xs text-gray-500">Aucun : monte la maîtrise des graines ou achète des améliorations.</p>
         </section>
-        <section class="rounded-sm border border-gray-900 bg-white p-2 text-sm flex flex-col gap-1" aria-labelledby="farm-watering-title">
+        <section v-if="peasant.farm.wateringCan.owned" class="rounded-sm border border-gray-900 bg-white p-2 text-sm flex flex-col gap-1" aria-labelledby="farm-watering-title">
             <h2 id="farm-watering-title" class="font-bold">Arrosage</h2>
             <dl class="grid grid-cols-[1fr_auto] gap-x-2 gap-y-1 text-xs">
                 <dt>Arrosoir</dt><dd class="text-right tabular-nums">{{ format(peasant.wateringStats.waterCanMax) }}</dd>

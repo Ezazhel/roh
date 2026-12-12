@@ -1,19 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import { createFarm, grow, harvest, plant } from '@/core/peasant/farm';
-import { drySoil, newSoil, pour, refillCan, repairSoil, wateringStats, type Soil } from '@/core/peasant/watering';
+import { drySoil, newSoil, obtainWateringCan, pour, refillCan, repairSoil, wateringStats, type Soil } from '@/core/peasant/watering';
 
 const base = wateringStats([]);
 
 /** `strokes` strokes of the can over a soil. */
-function hover(soil = newSoil(), can = { water: 1 }, strokes: number, stats = base) {
+function hover(soil = newSoil(), can = { owned: true, water: 1 }, strokes: number, stats = base) {
     for (let i = 0; i < strokes; i++) pour(soil, can, stats);
     return { soil, can };
 }
 
 describe('watering', () => {
+    it('without the can (given by the blacksmith), nothing pours or refills', () => {
+        const farm = createFarm(2);
+        const can = farm.wateringCan;
+        expect(can.owned).toBe(false);
+        pour(farm.soil[0]!, can, base);
+        refillCan(can, base);
+        expect(farm.soil[0]!.water).toBe(0);
+        obtainWateringCan(can, base);
+        expect(can).toEqual({ owned: true, water: 3 });
+        pour(farm.soil[0]!, can, base);
+        expect(farm.soil[0]!.water).toBeCloseTo(0.1);
+    });
+
     it('1 water gives 1 wetness: a dry soil needs 2, so two cans and 20 strokes', () => {
         const soil = newSoil();
-        const can = { water: 1 };
+        const can = { owned: true, water: 1 };
         hover(soil, can, 10);
         expect(can.water).toBeCloseTo(0);
         expect(soil.water).toBeCloseTo(1);
@@ -30,7 +43,7 @@ describe('watering', () => {
     });
 
     it('a partly empty can pours what it has', () => {
-        const { soil, can } = hover(newSoil(), { water: 0.3 }, 20);
+        const { soil, can } = hover(newSoil(), { owned: true, water: 0.3 }, 20);
         expect(soil.water).toBeCloseTo(0.3);
         expect(can.water).toBe(0);
     });
@@ -47,7 +60,7 @@ describe('watering', () => {
         expect(soil.water).toBeCloseTo(1);
         expect(soil.state).toBe('wet');
 
-        hover(soil, { water: 1 }, 10); // top up
+        hover(soil, { owned: true, water: 1 }, 10); // top up
         expect(soil.water).toBe(2);
         expect(soil.state).toBe('wet');
 
@@ -63,13 +76,13 @@ describe('watering', () => {
 
     it('lower consumption spends less water for the same wetness', () => {
         const thrifty = wateringStats([{ stat: 'waterCanConsumption', mult: -0.1 }]);
-        const { soil, can } = hover(newSoil(), { water: 1 }, 5, thrifty);
+        const { soil, can } = hover(newSoil(), { owned: true, water: 1 }, 5, thrifty);
         expect(soil.water).toBeCloseTo(0.5);
         expect(can.water).toBeCloseTo(0.55);
     });
 
     it('refill adds 0,15, capped at the can capacity', () => {
-        const can = { water: 0 };
+        const can = { owned: true, water: 0 };
         refillCan(can, base);
         expect(can.water).toBeCloseTo(0.15);
         can.water = 2.95;

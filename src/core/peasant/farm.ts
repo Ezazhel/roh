@@ -48,7 +48,7 @@ export function createFarm(size: number): Farm {
         upgrades: {},
         revealedUpgrades: [],
         soil: Array.from({ length: size * size }, newSoil),
-        wateringCan: { water: WATERING_BASE.waterCanMax },
+        wateringCan: { owned: false, water: WATERING_BASE.waterCanMax },
         rng: createRng(),
     };
 }

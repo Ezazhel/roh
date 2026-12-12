@@ -2,12 +2,12 @@ import type { FarmStat } from "./seeds";
 import type { Modifier } from "@/core/stats";
 import { formatAmount, formatPercent as percent } from "@/utils/format";
 import { WATERING_BASE } from "./watering";
+import type { EquipmentId } from "@/core/bus";
 
-/** Another upgrade bought up to a level. More kinds (mastery, seeds…) can join this union. */
-export interface UpgradeRequirement {
-    upgrade: string;
-    level: number;
-}
+/** Another upgrade bought up to a level, or a piece of equipment owned. More kinds can join. */
+export type UpgradeRequirement =
+    | { upgrade: string, level: number }
+    | { equipment: EquipmentId };
 
 export interface UpgradeDef {
     id: string;
@@ -75,6 +75,7 @@ export const UPGRADES: UpgradeDef[] = [
     {
         id: 'canRefill',
         name: 'Remplissage',
+        requires: [{ equipment: 'wateringCan' }],
         cost: (level) => Math.round(10 * COST_RATE ** level),
         modifiers: (level) => [{ stat: 'waterCanRefill', flat: 0.05 * level }],
         effect: (level) => `+${formatAmount(0.05 * level)} d'eau par remplissage`,
@@ -82,6 +83,7 @@ export const UPGRADES: UpgradeDef[] = [
     {
         id: 'wetSoil',
         name: 'Terre humide',
+        requires: [{ equipment: 'wateringCan' }],
         maxLevel: 5,
         cost: (level) => Math.round(20 * COST_RATE ** level),
         modifiers: (level) => [{ stat: 'soilDryRate', mult: -0.1 * level }],

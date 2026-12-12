@@ -16,7 +16,15 @@ export interface Soil {
 
 /** Equipment: only its content is state, its stats come from modifiers. */
 export interface WateringCan {
+    /** Not owned at the start: the blacksmith gives it */
+    owned: boolean;
     water: number;
+}
+
+/** The can, given full. */
+export function obtainWateringCan(can: WateringCan, stats: WateringStats) {
+    can.owned = true;
+    can.water = stats.waterCanMax;
 }
 
 export type WateringStats = Record<WateringStat, number>;
@@ -48,6 +56,7 @@ export function dryingTime(stats: WateringStats): number {
  * water left in the can and the room left in the soil. Wet soil can be topped up any time.
  */
 export function pour(soil: Soil, can: WateringCan, stats: WateringStats) {
+    if (!can.owned) return;
     const fromCan = stats.waterCanConsumption > 0 ? can.water / stats.waterCanConsumption : Infinity;
     const wetness = Math.min(stats.waterCanWetAmount, fromCan, stats.soilWaterMax - soil.water);
     if (wetness <= 0) return;
@@ -70,6 +79,7 @@ export function drySoil(soils: Soil[], deltaTime: number, stats: WateringStats) 
 }
 
 export function refillCan(can: WateringCan, stats: WateringStats) {
+    if (!can.owned) return;
     can.water = Math.min(can.water + stats.waterCanRefill, stats.waterCanMax);
 }
 

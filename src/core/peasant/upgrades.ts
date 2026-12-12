@@ -1,4 +1,5 @@
-import { getUpgrade, UPGRADES, type UpgradeDef } from "@/core/data/upgrades";
+import { getUpgrade, UPGRADES, type UpgradeDef, type UpgradeRequirement } from "@/core/data/upgrades";
+import type { EquipmentId } from "@/core/bus";
 import type { Modifier } from "@/core/stats";
 import type { SeedWallet } from "./farm";
 
@@ -30,8 +31,19 @@ export function buyUpgrade(levels: UpgradeLevels, wallet: SeedWallet, id: string
     return true;
 }
 
-export function requirementsMet(upgrade: UpgradeDef, levels: UpgradeLevels): boolean {
-    return (upgrade.requires ?? []).every((requirement) => upgradeLevel(levels, requirement.upgrade) >= requirement.level);
+/** What requirements are checked against. */
+export interface RequirementContext {
+    levels: UpgradeLevels;
+    equipment: readonly EquipmentId[];
+}
+
+function isMet(requirement: UpgradeRequirement, context: RequirementContext): boolean {
+    if ('equipment' in requirement) return context.equipment.includes(requirement.equipment);
+    return upgradeLevel(context.levels, requirement.upgrade) >= requirement.level;
+}
+
+export function requirementsMet(upgrade: UpgradeDef, context: RequirementContext): boolean {
+    return (upgrade.requires ?? []).every((requirement) => isMet(requirement, context));
 }
 
 /** Shown in the upgrade list: no requirement, or revealed once. */
@@ -43,8 +55,8 @@ export function isRevealed(upgrade: UpgradeDef, revealed: readonly string[]): bo
  * Reveals every hidden upgrade whose requirements are now met.
  * @returns The ids revealed by this call
  */
-export function revealUpgrades(levels: UpgradeLevels, revealed: string[]): string[] {
-    const newly = UPGRADES.filter((upgrade) => !isRevealed(upgrade, revealed) && requirementsMet(upgrade, levels)).map((upgrade) => upgrade.id);
+export function revealUpgrades(context: RequirementContext, revealed: string[]): string[] {
+    const newly = UPGRADES.filter((upgrade) => !isRevealed(upgrade, revealed) && requirementsMet(upgrade, context)).map((upgrade) => upgrade.id);
     revealed.push(...newly);
     return newly;
 }

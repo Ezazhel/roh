@@ -1,10 +1,11 @@
-import { gameBus } from "@/core/bus";
+import { gameBus, type EquipmentId } from "@/core/bus";
 import { revealUpgrades } from "@/core/peasant/upgrades";
 import { usePeasantStore } from "@/stores/peasant";
 
 function revealFarmUpgrades() {
     const farm = usePeasantStore().farm;
-    revealUpgrades(farm.upgrades, farm.revealedUpgrades);
+    const equipment: EquipmentId[] = farm.wateringCan.owned ? ['wateringCan'] : [];
+    revealUpgrades({ levels: farm.upgrades, equipment }, farm.revealedUpgrades);
 }
 
 /**
@@ -14,4 +15,5 @@ function revealFarmUpgrades() {
 export function startUnlocks() {
     revealFarmUpgrades();
     gameBus.on('upgradeBought', revealFarmUpgrades);
+    gameBus.on('equipmentObtained', revealFarmUpgrades);
 }
