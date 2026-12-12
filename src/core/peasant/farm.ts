@@ -4,6 +4,7 @@ import type { Modifier } from "@/core/stats";
 import { upgradeModifiers, type UpgradeLevels } from "./upgrades";
 import { newSoil, soilGrowthTimeFactor, soilYieldBonus, wateringStats, type Soil, type WateringCan } from "./watering";
 import { WATERING_BASE } from "@/core/data/watering";
+import { eventModifiers, rollNextEventIn, type FarmEvent } from "./events";
 import { GOOD_WINDOW, PERFECT_BONUS, PERFECT_WINDOW, type HarvestTiming } from "@/core/data/timing";
 import { addExp, goldenSeedChance, growthTime, harvestYield, newMastery, reachedMilestones, type Mastery } from "./mastery";
 
@@ -37,6 +38,10 @@ export interface Farm {
     /** The ground of each cell, parallel to grid */
     soil: Soil[];
     wateringCan: WateringCan;
+    /** The random event happening now (crow, sun, rain) */
+    event: FarmEvent | null;
+    /** Seconds until the next random event */
+    nextEventIn: number;
     /** Rolls for the golden seed, on harvest only (a player action, never per frame) */
     rng: Rng;
 }
@@ -46,7 +51,7 @@ export interface SeedWallet {
 }
 
 export function createFarm(size: number): Farm {
-    return {
+    const farm: Farm = {
         size,
         grid: Array.from({ length: size * size }, () => null),
         unlocked: ['A'],
@@ -58,8 +63,12 @@ export function createFarm(size: number): Farm {
         revealedUpgrades: [],
         soil: Array.from({ length: size * size }, newSoil),
         wateringCan: { owned: false, water: WATERING_BASE.waterCanMax },
+        event: null,
+        nextEventIn: 0,
         rng: createRng(),
     };
+    farm.nextEventIn = rollNextEventIn(farm.rng);
+    return farm;
 }
 
 export function getMastery(farm: Farm, seedId: string): Mastery {
@@ -71,10 +80,10 @@ export function masteryLevel(farm: Farm, seedId: string): number {
     return farm.masteryEnabled ? (farm.mastery[seedId]?.level ?? 0) : 0;
 }
 
-/** The milestones reached by every seed (none while mastery is off), plus the upgrades. */
+/** The milestones reached by every seed (none while mastery is off), the upgrades and the current event. */
 export function farmModifiers(farm: Farm): Modifier[] {
     const milestones = SEEDS.flatMap((seed) => reachedMilestones(seed, masteryLevel(farm, seed.id)).flatMap((milestone) => milestone.modifiers));
-    return [...milestones, ...upgradeModifiers(farm.upgrades)];
+    return [...milestones, ...upgradeModifiers(farm.upgrades), ...eventModifiers(farm)];
 }
 
 /** Indexes of the cells sharing a side with `index` (no diagonals). */

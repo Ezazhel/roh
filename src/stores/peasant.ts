@@ -3,6 +3,8 @@ import { createFarm, farmModifiers, harvest, plant, unlockSeed, type Farm, type 
 import { obtainWateringCan, pour, refillCan, wateringStats, type WateringStats } from "@/core/peasant/watering";
 import { buyUpgrade, upgradeLevel } from "@/core/peasant/upgrades";
 import { gameBus } from "@/core/bus";
+import { chaseCrow, crowOn, startEvent } from "@/core/peasant/events";
+import type { FarmEventId } from "@/core/data/events";
 import { useDynastyStore } from "./dynasty";
 import { useResourcesStore } from "./resources";
 
@@ -31,6 +33,7 @@ export const usePeasantStore = defineStore('peasant', {
         useCell(index: number): HarvestResult | null {
             if (useDynastyStore().activeJob !== 'peasant') return null; // a passive farm is frozen
             const wallet = useResourcesStore();
+            if (crowOn(this.farm, index)) return null; // the click chases the crow (chaseCrow)
             const cell = this.farm.grid[index];
             if (cell?.grown) {
                 const result = harvest(this.farm, wallet, index);
@@ -39,6 +42,15 @@ export const usePeasantStore = defineStore('peasant', {
             }
             if (!cell && this.selectedSeedId) plant(this.farm, wallet, index, this.selectedSeedId);
             return null;
+        },
+        /** @returns The seeds earned, 0 when there was no crow on that cell */
+        chaseCrow(index: number): number {
+            if (useDynastyStore().activeJob !== 'peasant') return 0;
+            return chaseCrow(this.farm, useResourcesStore(), index);
+        },
+        /** Starts an event at once (testing and future triggers). */
+        startEvent(id: FarmEventId) {
+            return startEvent(this.farm, id);
         },
         buyUpgrade(upgradeId: string) {
             if (!buyUpgrade(this.farm.upgrades, useResourcesStore(), upgradeId)) return;

@@ -4,6 +4,8 @@ import { usePeasantStore } from '@/stores/peasant';
 import { WATER_STROKE_PX } from '@/core/data/watering';
 import { RIPENING_WARNING } from '@/core/data/timing';
 import { cellGrowthTime, neighbours, type Cell, type HarvestResult } from '@/core/peasant/farm';
+import { crowOn } from '@/core/peasant/events';
+import { FARM_EVENTS } from '@/core/data/events';
 import { getSeed } from '@/core/data/seeds';
 import ProgressBar from './ProgressBar.vue';
 import FloatingText from './FloatingText.vue';
@@ -36,6 +38,7 @@ const isRipening = (cell: Cell, index: number) =>
 function cellLabel(cell: Cell | null, index: number): string {
     const bonuses = neighbourBonuses(index);
     const soil = (isWet(index) ? ', terre mouillée' : '') + (bonuses.length ? `, ${bonuses.join(', ')}` : '');
+    if (crowOn(peasant.farm, index)) return `Un corbeau sur ${cell?.seedId ?? 'la case'} : clique pour le chasser`;
     if (!cell) return `Case vide${soil}`;
     if (cell.grown) return `${cell.seedId}, prête : clique pour récolter${soil}`;
     return `${cell.seedId}, pousse ${Math.floor(cell.progress * 100)} %${soil}`;
@@ -102,6 +105,13 @@ function showHarvest(index: number, result: HarvestResult) {
 }
 
 function onCellClick(index: number) {
+    const chased = peasant.chaseCrow(index);
+    if (chased) {
+        addFeedback(index, 'Ouste !', 'good', 15);
+        addFeedback(index, `+${format(chased)}`, 'gain', 45);
+        announcement.value = `Corbeau chassé, +${format(chased)} graine`;
+        return;
+    }
     const result = peasant.useCell(index);
     if (result) showHarvest(index, result);
 }
@@ -141,6 +151,11 @@ onUnmounted(() => goldenTimers.forEach((timer) => clearTimeout(timer)));
                     <span class="relative text-2xl font-bold transition-opacity" :style="{ opacity: cropOpacity(cell) }">{{ cell.seedId }}</span>
                     <ProgressBar v-if="!cell.grown" class="relative" :class="{ 'ripening': isRipening(cell, cellIndex) }" :progress="cell.progress" />
                 </template>
+                <span v-if="crowOn(peasant.farm, cellIndex)" aria-hidden="true"
+                    class="crow absolute inset-0 z-10 flex flex-col items-center justify-center bg-gray-900/20 rounded-sm">
+                    <span class="text-5xl">{{ FARM_EVENTS.crow.icon }}</span>
+                    <span class="text-xs font-bold text-gray-900 bg-white/80 rounded-sm px-1">mange dans {{ Math.ceil(peasant.farm.event!.remaining) }} s</span>
+                </span>
                 <FloatingText v-for="item in feedback.get(cellIndex) ?? []" :key="item.id"
                     :text="item.text" :variant="item.variant" :top="item.top"
                     @done="removeFeedback(cellIndex, item.id)" />
@@ -158,6 +173,23 @@ onUnmounted(() => goldenTimers.forEach((timer) => clearTimeout(timer)));
 
 .ripening {
     animation: ripening-pulse 400ms ease-in-out infinite alternate;
+}
+
+/* The crow hops on its cell. */
+.crow > span:first-child {
+    animation: crow-hop 600ms ease-in-out infinite alternate;
+}
+
+@keyframes crow-hop {
+    from { transform: translateY(0) rotate(-6deg); }
+    to { transform: translateY(-6px) rotate(6deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .crow > span:first-child,
+    .ripening {
+        animation: none;
+    }
 }
 
 @keyframes ripening-pulse {
