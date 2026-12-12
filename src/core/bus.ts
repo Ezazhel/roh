@@ -10,6 +10,10 @@ export interface GameEvents {
     cropHarvested: HarvestResult;
     blockMined: BrokenBlock;
     seedDiscovered: { seedId: string };
+    /** A bonus threshold reached: a meal milestone, a seed mastery milestone… */
+    milestoneReached: { title: string, description: string };
+    /** None defined yet: the notification system is ready for them. */
+    achievementUnlocked: { id: string, name: string, description: string };
 }
 
 type Handler<T> = (payload: T) => void;

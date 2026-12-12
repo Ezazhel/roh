@@ -6,6 +6,7 @@ import MineCanvas from './components/MineCanvas.vue';
 import MinerSidebar from './components/MinerSidebar.vue';
 import PeasantView from './components/PeasantView.vue';
 import ResourceBar from './components/ResourceBar.vue';
+import NotificationToasts from './components/NotificationToasts.vue';
 
 const dynasty = useDynastyStore();
 const view = ref<JobId>(dynasty.activeJob);
@@ -34,5 +35,6 @@ const TABS: { job: JobId, label: string }[] = [
             <MineCanvas />
             <MinerSidebar />
         </div>
+        <NotificationToasts />
     </div>
 </template>

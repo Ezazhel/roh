@@ -10,6 +10,7 @@ import { farmSystem } from './systems/farm'
 import { minerSystem } from './systems/miner'
 import { startUnlocks } from './systems/unlocks'
 import { startOrders } from './systems/orders'
+import { startNotifications } from './systems/notifications'
 
 const app = createApp(App)
 const pinia = createPinia()
@@ -27,6 +28,7 @@ const offlineSeconds = loadGame(pinia)
 catchUp(offlineSeconds)
 startUnlocks()
 startOrders()
+startNotifications()
 
 app.mount('#app')
 

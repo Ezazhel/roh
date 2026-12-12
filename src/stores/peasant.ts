@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
-import { createFarm, farmModifiers, harvest, plant, discoverSeed, type Farm, type HarvestResult } from "@/core/peasant/farm";
+import { getSeed } from "@/core/data/seeds";
+import { createFarm, farmModifiers, harvest, masteryLevel, plant, discoverSeed, type Farm, type HarvestResult } from "@/core/peasant/farm";
 import { obtainWateringCan, pour, refillCan, wateringStats, type WateringStats } from "@/core/peasant/watering";
 import { buyUpgrade, upgradeLevel } from "@/core/peasant/upgrades";
 import { gameBus } from "@/core/bus";
@@ -37,8 +38,16 @@ export const usePeasantStore = defineStore('peasant', {
             if (crowOn(this.farm, index)) return null; // the click chases the crow (chaseCrow)
             const cell = this.farm.grid[index];
             if (cell?.grown) {
+                const levelBefore = masteryLevel(this.farm, cell.seedId);
                 const result = harvest(this.farm, wallet, index);
                 if (result) gameBus.emit('cropHarvested', result);
+                const seed = getSeed(cell.seedId);
+                const levelAfter = masteryLevel(this.farm, cell.seedId);
+                for (const milestone of seed?.milestones ?? []) {
+                    if (milestone.level > levelBefore && milestone.level <= levelAfter) {
+                        gameBus.emit('milestoneReached', { title: `Graine ${seed!.name} niv. ${milestone.level}`, description: milestone.description });
+                    }
+                }
                 return result;
             }
             if (!cell && this.selectedSeedId) plant(this.farm, wallet, index, this.selectedSeedId);

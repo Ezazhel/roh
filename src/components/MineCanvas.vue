@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { BLOCKS } from '@/core/data/blocks';
-import { blockAt, SURFACE_Y, type MoveResult } from '@/core/miner/mine';
+import { blockAt, isAtSurface, SURFACE_Y, type MoveResult } from '@/core/miner/mine';
+import ProgressBar from './ProgressBar.vue';
 import { useMinerStore } from '@/stores/miner';
 
 const CELL = 40;
@@ -12,6 +13,17 @@ const ROWS_ABOVE = 4;
 const miner = useMinerStore();
 const canvas = ref<HTMLCanvasElement | null>(null);
 const message = ref('');
+
+const minedBlocks = [BLOCKS.dirt, BLOCKS.rock, BLOCKS.hardRock];
+const cheapestBlock = Math.min(...minedBlocks.map((block) => block.energy));
+const underground = computed(() => !isAtSurface(miner.mine));
+/** Underground without the energy for any block: the only way on is out. */
+const exhausted = computed(() => underground.value && !miner.mine.action && miner.mine.energy < cheapestBlock);
+
+function leave() {
+    miner.exitMine();
+    message.value = '';
+}
 
 const KEYS: Record<string, [number, number]> = {
     ArrowLeft: [-1, 0], q: [-1, 0], a: [-1, 0],
@@ -101,6 +113,35 @@ onUnmounted(() => {
     <div class="flex flex-col items-center gap-2 py-4">
         <canvas ref="canvas" class="border border-gray-900 rounded-sm"
             :style="{ width: `${miner.mine.width * CELL}px`, height: `${VIEW_ROWS * CELL}px` }" />
+        <div class="grid grid-cols-[1fr_auto] gap-2 text-sm" :style="{ width: `${miner.mine.width * CELL}px` }">
+            <button v-if="exhausted" type="button"
+                class="px-3 py-2 rounded-sm font-bold bg-sky-200 border border-sky-500 hover:bg-sky-300"
+                @click="leave">
+                Plus d'énergie : sortir de la mine
+                <span class="block text-xs font-normal">La mine change à chaque expédition</span>
+            </button>
+            <div v-else class="rounded-sm border border-gray-900 bg-white p-2 flex flex-col gap-1">
+                <div class="flex justify-between">
+                    <b>Énergie</b>
+                    <span class="tabular-nums">{{ miner.mine.energy.toFixed(1) }} / {{ miner.stats.energyMax.toFixed(0) }}</span>
+                </div>
+                <ProgressBar :progress="miner.mine.energy / miner.stats.energyMax" />
+                <span class="text-xs text-gray-600">+{{ miner.stats.energyRegen.toFixed(1) }}/s, seulement à la surface</span>
+            </div>
+            <div class="rounded-sm border border-gray-900 bg-white p-2 flex flex-col gap-1 min-w-32">
+                <div><b>Profondeur</b> <span class="tabular-nums">{{ miner.mine.player.y + 1 }}</span></div>
+                <div class="text-xs text-gray-600">Record : {{ miner.mine.deepest }}</div>
+                <button v-if="underground && !exhausted" type="button" class="text-xs text-sky-700 underline text-left" @click="leave">
+                    Sortir de la mine
+                </button>
+            </div>
+        </div>
+        <ul class="flex gap-4 text-xs text-gray-700" aria-label="Légende">
+            <li v-for="block in minedBlocks" :key="block.id" class="flex items-center gap-1">
+                <span class="inline-block w-3 h-3 rounded-xs border border-black/25" :style="{ background: block.color }" />
+                {{ block.name }} : {{ block.energy }} énergie
+            </li>
+        </ul>
         <p class="text-xs text-gray-500">Flèches ou QSD : gauche, droite, creuser vers le bas</p>
         <p class="text-sm text-red-600 min-h-5">{{ message }}</p>
     </div>
