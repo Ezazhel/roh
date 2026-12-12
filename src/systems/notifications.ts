@@ -15,7 +15,7 @@ export function startNotifications() {
         notifications.push('discovery', `Graine ${name} découverte !`, 'Le prochain paysan pourra la planter.');
     });
     gameBus.on('lapidexEntry', ({ block }) =>
-        notifications.push('discovery', `${blockName(block)} : nouvelle entrée`, 'Ses butins sont notés dans le Lapidex.'));
+        notifications.push('discovery', `Lapidex : ${blockName(block)}`, 'Entrée complète : ses butins sont notés dans le Lapidex.'));
     gameBus.on('milestoneReached', ({ title, description }) => notifications.push('milestone', title, description));
     // The active job's goal is reached: it can hand over.
     const dynasty = useDynastyStore();

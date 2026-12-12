@@ -20,14 +20,17 @@ export interface BlockDef {
     soil: readonly [number, number];
     /** One roll on this weighted table when it breaks */
     loot: LootEntry[];
+    /** Breaks needed before its Lapidex entry is complete: more for higher tiers */
+    lapidexBreaks: number;
 }
 
 export const BLOCKS: Record<BlockId, BlockDef> = {
-    empty: { id: 'empty', name: 'Vide', color: '#3b2a1e', hp: 0, soil: [0, 0], loot: [] },
-    dirt: { id: 'dirt', name: 'Terre', color: '#8b5a2b', hp: 1, soil: [1, 1], loot: [] },
+    empty: { id: 'empty', name: 'Vide', color: '#3b2a1e', hp: 0, soil: [0, 0], loot: [], lapidexBreaks: 0 },
+    dirt: { id: 'dirt', name: 'Terre', color: '#8b5a2b', hp: 1, soil: [1, 1], loot: [], lapidexBreaks: 5 },
     rock: {
         id: 'rock', name: 'Roche', color: '#7d7d7d', hp: 3, soil: [2, 4],
         loot: [{ weight: 60, drop: null }, { weight: 40, drop: { resource: 'stone', amount: 1 } }],
+        lapidexBreaks: 15,
     },
     hardRock: {
         id: 'hardRock', name: 'Roche dure', color: '#4a4f63', hp: 6, soil: [5, 8],
@@ -36,10 +39,12 @@ export const BLOCKS: Record<BlockId, BlockDef> = {
             { weight: 35, drop: { resource: 'ore', amount: 1 } },
             { weight: 5, drop: { resource: 'copper', amount: 1 } },
         ],
+        lapidexBreaks: 30,
     },
     copper: {
         id: 'copper', name: 'Filon de cuivre', color: '#c56a2d', hp: 8, soil: [6, 10],
         loot: [{ weight: 1, drop: { resource: 'copper', amount: 1 } }],
+        lapidexBreaks: 50,
     },
 };
 

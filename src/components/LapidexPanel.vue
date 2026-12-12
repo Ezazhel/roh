@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { MINED_BLOCKS } from '@/core/data/blocks';
 import { resourceName } from '@/core/data/resources';
-import { firstDepth, lootChances } from '@/core/miner/lapidex';
+import { firstDepth, lapidexState, lootChances } from '@/core/miner/lapidex';
+import ProgressBar from './ProgressBar.vue';
 import { useMinerStore } from '@/stores/miner';
 import { useFormat } from '@/composables/useFormat';
 import { formatPercent } from '@/utils/format';
@@ -14,9 +15,18 @@ const soilText = (range: readonly [number, number]) => (range[0] === range[1] ? 
 <template>
     <section class="flex flex-col gap-2 text-sm" aria-labelledby="lapidex-title">
         <h2 id="lapidex-title" class="font-bold">Lapidex</h2>
-        <p class="text-xs text-gray-600">Chaque bloc cassé une fois rejoint le Lapidex, avec ce qu'il peut rapporter.</p>
+        <p class="text-xs text-gray-600">Casse un bloc assez de fois pour compléter sa fiche : ce qu'il peut rapporter, et à quelle profondeur.</p>
         <article v-for="block in MINED_BLOCKS" :key="block.id" class="flex flex-col gap-1 rounded-sm border border-gray-900 bg-white p-2">
-            <template v-if="miner.lapidex[block.id]">
+            <template v-if="lapidexState(miner.lapidex, block.id) === 'studying'">
+                <span class="flex items-center gap-2">
+                    <span class="inline-block w-4 h-4 rounded-xs border border-black/25" :style="{ background: block.color }" aria-hidden="true" />
+                    <b class="flex-1">{{ block.name }}</b>
+                    <span class="text-xs tabular-nums text-gray-500">{{ miner.lapidex[block.id] }} / {{ block.lapidexBreaks }}</span>
+                </span>
+                <ProgressBar :progress="miner.lapidex[block.id]! / block.lapidexBreaks" />
+                <span class="text-xs text-gray-500">Encore {{ block.lapidexBreaks - miner.lapidex[block.id]! }} à casser pour compléter la fiche.</span>
+            </template>
+            <template v-else-if="lapidexState(miner.lapidex, block.id) === 'complete'">
                 <span class="flex items-center gap-2">
                     <span class="inline-block w-4 h-4 rounded-xs border border-black/25" :style="{ background: block.color }" aria-hidden="true" />
                     <b class="flex-1">{{ block.name }}</b>

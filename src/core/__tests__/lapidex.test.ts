@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS } from '@/core/data/blocks';
-import { firstDepth, lootChances, recordBlock, type Lapidex } from '@/core/miner/lapidex';
+import { firstDepth, lapidexState, lootChances, recordBlock, type Lapidex } from '@/core/miner/lapidex';
 
 describe('lapidex', () => {
-    it('a first break is a new entry, then it counts', () => {
+    it('an entry completes after enough breaks, more for higher tiers', () => {
         const lapidex: Lapidex = {};
-        expect(recordBlock(lapidex, 'rock')).toBe(true);
-        expect(recordBlock(lapidex, 'rock')).toBe(false);
-        expect(lapidex.rock).toBe(2);
+        expect(lapidexState(lapidex, 'dirt')).toBe('unknown');
+        const completed = Array.from({ length: 6 }, () => recordBlock(lapidex, 'dirt'));
+        expect(completed).toEqual([false, false, false, false, true, false]); // the 5th break, once
+        expect(lapidexState(lapidex, 'dirt')).toBe('complete');
+        recordBlock(lapidex, 'rock');
+        expect(lapidexState(lapidex, 'rock')).toBe('studying');
+        expect([BLOCKS.dirt, BLOCKS.rock, BLOCKS.hardRock, BLOCKS.copper].map((block) => block.lapidexBreaks)).toEqual([5, 15, 30, 50]);
     });
 
     it('knows where blocks start and the chance of each loot', () => {

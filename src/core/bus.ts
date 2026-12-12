@@ -14,7 +14,7 @@ export interface GameEvents {
     /** The miner stopped: not enough energy for the next hit */
     minerTired: Record<string, never>;
     seedDiscovered: { seedId: string };
-    /** A block broken for the first time joins the Lapidex */
+    /** A block broken enough times completes its Lapidex entry */
     lapidexEntry: { block: BlockId };
     /** A bonus threshold reached: a meal milestone, a seed mastery milestone… */
     milestoneReached: { title: string, description: string };
