@@ -6,6 +6,7 @@ import { useResourcesStore } from "@/stores/resources";
 import type { GameSystem } from "@/types/gameSystem";
 import { gameBus } from "@/core/bus";
 import { updateOrders } from "@/core/orders";
+import { recordBlock } from "@/core/miner/lapidex";
 
 export const minerSystem: GameSystem = {
     id: 'miner',
@@ -17,7 +18,10 @@ export const minerSystem: GameSystem = {
         updateOrders(miner.quests, deltaTime);
         const step = updateMine(miner.mine, deltaTime, miner.stats, useResourcesStore());
         for (const hit of step.hits) gameBus.emit('pickaxeHit', hit);
-        if (step.broken) gameBus.emit('blockMined', step.broken);
+        if (step.broken) {
+            if (recordBlock(miner.lapidex, step.broken.block)) gameBus.emit('lapidexEntry', { block: step.broken.block });
+            gameBus.emit('blockMined', step.broken);
+        }
         if (step.tired) gameBus.emit('minerTired', {});
     },
 };

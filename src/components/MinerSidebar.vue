@@ -9,12 +9,14 @@ import { useFormat } from '@/composables/useFormat';
 import { MINER_UPGRADES } from '@/core/data/upgrades';
 import UpgradeList from './UpgradeList.vue';
 import VillageOrders from './VillageOrders.vue';
+import LapidexPanel from './LapidexPanel.vue';
 
 /** Energy, depth and the legend sit under the mine; the sidebar is for the stomach. */
-const TABS: SidebarTab<'mine' | 'quests' | 'upgrades' | 'settings'>[] = [
+const TABS: SidebarTab<'mine' | 'quests' | 'upgrades' | 'lapidex' | 'settings'>[] = [
     { id: 'mine', label: 'Estomac', icon: '🍲' },
     { id: 'quests', label: 'Commandes', icon: '📜' },
     { id: 'upgrades', label: 'Améliorations', icon: '⬆️' },
+    { id: 'lapidex', label: 'Lapidex', icon: '💎' },
     { id: 'settings', label: 'Paramètres', icon: '⚙️' },
 ];
 
@@ -68,6 +70,9 @@ const eaten = (mealId: string) => miner.diet.eaten[mealId] ?? 0;
       </template>
       <template #upgrades>
         <UpgradeList :upgrades="MINER_UPGRADES" :levels="miner.upgrades" :revealed="miner.revealedUpgrades" @buy="miner.buyUpgrade" />
+      </template>
+      <template #lapidex>
+        <LapidexPanel />
       </template>
       <template #settings>
         <SettingsPanel />

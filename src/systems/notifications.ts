@@ -1,4 +1,5 @@
 import { gameBus } from "@/core/bus";
+import { blockName } from "@/core/miner/lapidex";
 import { getSeed } from "@/core/data/seeds";
 import { watch } from "vue";
 import { useNotificationsStore } from "@/stores/notifications";
@@ -13,6 +14,8 @@ export function startNotifications() {
         const name = getSeed(seedId)?.name ?? seedId;
         notifications.push('discovery', `Graine ${name} découverte !`, 'Le prochain paysan pourra la planter.');
     });
+    gameBus.on('lapidexEntry', ({ block }) =>
+        notifications.push('discovery', `${blockName(block)} : nouvelle entrée`, 'Ses butins sont notés dans le Lapidex.'));
     gameBus.on('milestoneReached', ({ title, description }) => notifications.push('milestone', title, description));
     // The active job's goal is reached: it can hand over.
     const dynasty = useDynastyStore();

@@ -8,6 +8,7 @@ import { minerQuests } from "@/core/miner/quests";
 import { createRng } from "@/core/rng";
 import { buyUpgrade, upgradeLevel, upgradeModifiers, type UpgradeLevels } from "@/core/upgrades";
 import { ELEVATOR_STOPS } from "@/core/data/upgrades";
+import type { Lapidex } from "@/core/miner/lapidex";
 import { computeStat, type Modifier } from "@/core/stats";
 import { useResourcesStore } from "./resources";
 import { useDynastyStore } from "./dynasty";
@@ -24,6 +25,8 @@ interface State {
     quests: OrderBoard;
     /** The last expedition, shown instead of the mine until the player closes it */
     recap: ExpeditionRecap | null;
+    /** Blocks broken at least once, for the Lapidex */
+    lapidex: Lapidex;
     /** Elevator stop chosen for the next descent: 0 is the surface, n is ELEVATOR_STOPS[n - 1] */
     startStop: number;
     /** Meal counters last for the whole dynasty. */
@@ -40,6 +43,7 @@ export const useMinerStore = defineStore('miner', {
         quests: { rng: createRng(), orders: [], nextOrderId: 1, orderRerollIn: 0 },
         recap: null,
         startStop: 0,
+        lapidex: {},
     }),
     getters: {
         modifiers(): Modifier[] {

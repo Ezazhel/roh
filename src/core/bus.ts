@@ -1,5 +1,6 @@
 import type { HarvestResult } from "./peasant/farm";
 import type { BrokenBlock, Hit } from "./miner/mine";
+import type { BlockId } from "./data/blocks";
 
 export type EquipmentId = 'wateringCan';
 
@@ -13,6 +14,8 @@ export interface GameEvents {
     /** The miner stopped: not enough energy for the next hit */
     minerTired: Record<string, never>;
     seedDiscovered: { seedId: string };
+    /** A block broken for the first time joins the Lapidex */
+    lapidexEntry: { block: BlockId };
     /** A bonus threshold reached: a meal milestone, a seed mastery milestone… */
     milestoneReached: { title: string, description: string };
     /** None defined yet: the notification system is ready for them. */
