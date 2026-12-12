@@ -1,6 +1,7 @@
 import { farmModifiers, grow } from "@/core/peasant/farm";
 import { drySoil, wateringStats } from "@/core/peasant/watering";
 import { updateEvents } from "@/core/peasant/events";
+import { updateOrders } from "@/core/peasant/orders";
 import { useDynastyStore } from "@/stores/dynasty";
 import { usePeasantStore } from "@/stores/peasant";
 import type { GameSystem } from "@/types/gameSystem";
@@ -19,6 +20,7 @@ export const farmSystem: GameSystem = {
         const stats = wateringStats(farmModifiers(farm));
         // Random events need the player: they wait while an absence is replayed.
         if (!offline) updateEvents(farm, deltaTime, stats.soilWaterMax, (index) => (farm.grid[index] = null));
+        updateOrders(farm, deltaTime);
         grow(farm, deltaTime, offline);
         drySoil(farm.soil, deltaTime, stats);
     },

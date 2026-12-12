@@ -9,6 +9,7 @@ import { loadGame, loadSettings, startAutosave } from './core/save'
 import { farmSystem } from './systems/farm'
 import { minerSystem } from './systems/miner'
 import { startUnlocks } from './systems/unlocks'
+import { startOrders } from './systems/orders'
 
 const app = createApp(App)
 const pinia = createPinia()
@@ -25,6 +26,7 @@ loadSettings(pinia)
 const offlineSeconds = loadGame(pinia)
 catchUp(offlineSeconds)
 startUnlocks()
+startOrders()
 
 app.mount('#app')
 

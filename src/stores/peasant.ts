@@ -4,6 +4,7 @@ import { obtainWateringCan, pour, refillCan, wateringStats, type WateringStats }
 import { buyUpgrade, upgradeLevel } from "@/core/peasant/upgrades";
 import { gameBus } from "@/core/bus";
 import { chaseCrow, crowOn, startEvent } from "@/core/peasant/events";
+import { claimOrder, rerollOrder } from "@/core/peasant/orders";
 import type { FarmEventId } from "@/core/data/events";
 import { useDynastyStore } from "./dynasty";
 import { useResourcesStore } from "./resources";
@@ -47,6 +48,12 @@ export const usePeasantStore = defineStore('peasant', {
         chaseCrow(index: number): number {
             if (useDynastyStore().activeJob !== 'peasant') return 0;
             return chaseCrow(this.farm, useResourcesStore(), index);
+        },
+        claimOrder(id: number) {
+            return claimOrder(this.farm, useResourcesStore(), id);
+        },
+        rerollOrder(id: number) {
+            return rerollOrder(this.farm, id);
         },
         /** Starts an event at once (testing and future triggers). */
         startEvent(id: FarmEventId) {

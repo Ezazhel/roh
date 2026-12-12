@@ -5,6 +5,7 @@ import { upgradeModifiers, type UpgradeLevels } from "./upgrades";
 import { newSoil, soilGrowthTimeFactor, soilYieldBonus, wateringStats, type Soil, type WateringCan } from "./watering";
 import { WATERING_BASE } from "@/core/data/watering";
 import { eventModifiers, rollNextEventIn, type FarmEvent } from "./events";
+import type { Order } from "./orders";
 import { GOOD_WINDOW, PERFECT_BONUS, PERFECT_WINDOW, type HarvestTiming } from "@/core/data/timing";
 import { addExp, goldenSeedChance, growthTime, harvestYield, newMastery, reachedMilestones, type Mastery } from "./mastery";
 
@@ -42,6 +43,11 @@ export interface Farm {
     event: FarmEvent | null;
     /** Seconds until the next random event */
     nextEventIn: number;
+    /** Village orders in progress */
+    orders: Order[];
+    nextOrderId: number;
+    /** Seconds before an order can be changed */
+    orderRerollIn: number;
     /** Rolls for the golden seed, on harvest only (a player action, never per frame) */
     rng: Rng;
 }
@@ -65,6 +71,9 @@ export function createFarm(size: number): Farm {
         wateringCan: { owned: false, water: WATERING_BASE.waterCanMax },
         event: null,
         nextEventIn: 0,
+        orders: [],
+        nextOrderId: 1,
+        orderRerollIn: 0,
         rng: createRng(),
     };
     farm.nextEventIn = rollNextEventIn(farm.rng);

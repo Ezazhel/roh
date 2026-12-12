@@ -12,13 +12,15 @@ import { useDynastyStore } from '@/stores/dynasty';
 import PeasantUpgrades from './PeasantUpgrades.vue';
 import ProgressBar from './ProgressBar.vue';
 import SettingsPanel from './SettingsPanel.vue';
+import VillageOrders from './VillageOrders.vue';
 import SidebarMenu from './SidebarMenu.vue';
 import { useFormat } from '@/composables/useFormat';
 import { formatPercent } from '@/utils/format';
 import type { SidebarTab } from './sidebarMenu';
 
-const TABS: SidebarTab<'seeds' | 'upgrades' | 'stats' | 'settings'>[] = [
+const TABS: SidebarTab<'seeds' | 'orders' | 'upgrades' | 'stats' | 'settings'>[] = [
     { id: 'seeds', label: 'Graines', icon: '🌱' },
+    { id: 'orders', label: 'Commandes', icon: '📜' },
     { id: 'upgrades', label: 'Améliorations', icon: '⬆️' },
     { id: 'stats', label: 'Stats', icon: '📊' },
     { id: 'settings', label: 'Paramètres', icon: '⚙️' },
@@ -124,6 +126,9 @@ const bonuses = computed(() => farmBonusLines(modifiers.value));
                 <dt>Terre mouillée : récolte</dt><dd class="text-right tabular-nums">+{{ format(peasant.wateringStats.wetSoilYield) }} graine</dd>
             </dl>
         </section>
+      </template>
+      <template #orders>
+        <VillageOrders />
       </template>
       <template #settings>
         <SettingsPanel />
