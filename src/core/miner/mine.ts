@@ -10,8 +10,10 @@ const ROWS_AHEAD = 14;
 export interface MiningAction {
     x: number;
     y: number;
-    /** 0 to 1 */
-    progress: number;
+    /** Damage the block can still take */
+    hp: number;
+    /** 0 to 1: the swing toward the next hit */
+    hitProgress: number;
 }
 
 export interface Mine {
@@ -30,12 +32,36 @@ export interface MinerStats {
     energyMax: number;
     /** Energy per second, only at the surface */
     energyRegen: number;
-    miningSpeed: number;
+    /** Energy spent by each hit */
+    hitEnergy: number;
+    /** Chance that a hit deals double damage */
+    luckyHitChance: number;
+    /** Chance that a broken block gives twice its loot */
+    doubleLootChance: number;
+    /** From the pickaxe: damage per hit */
+    damage: number;
+    /** From the pickaxe: seconds between two hits */
+    hitTime: number;
 }
 
-export const BASE_MINER_STATS: MinerStats = { energyMax: 5, energyRegen: 0.5, miningSpeed: 1 };
+/** Stats that upgrades and meals change; damage and hit time come from the pickaxe. */
+export type MinerStat = 'energyMax' | 'energyRegen' | 'hitEnergy' | 'luckyHitChance' | 'doubleLootChance';
+
+export const BASE_MINER_STATS: Record<MinerStat, number> = {
+    energyMax: 5,
+    energyRegen: 0.5,
+    hitEnergy: 1,
+    luckyHitChance: 0,
+    doubleLootChance: 0,
+};
 
 export type MoveResult = 'moved' | 'mining' | 'blocked' | 'tired' | 'busy';
+
+/** One blow of the pickaxe. */
+export interface Hit {
+    damage: number;
+    lucky: boolean;
+}
 
 function pickBlock(depth: number, rng: Rng): BlockId {
     const hardChance = Math.min(0.03 + depth * 0.015, 0.35);
@@ -89,7 +115,7 @@ function enter(mine: Mine, x: number, y: number) {
  * Moves the miner one cell, sideways or down: he never goes back up, he leaves with exitMine.
  * Walking into a block starts mining it.
  */
-export function tryMove(mine: Mine, dx: number, dy: number): MoveResult {
+export function tryMove(mine: Mine, dx: number, dy: number, hitEnergy = BASE_MINER_STATS.hitEnergy): MoveResult {
     if (mine.action) return 'busy';
     if (dy < 0) return 'blocked';
     const x = mine.player.x + dx;
@@ -100,8 +126,8 @@ export function tryMove(mine: Mine, dx: number, dy: number): MoveResult {
         enter(mine, x, y);
         return 'moved';
     }
-    if (mine.energy < BLOCKS[block].energy) return 'tired';
-    mine.action = { x, y, progress: 0 };
+    if (mine.energy < hitEnergy) return 'tired';
+    mine.action = { x, y, hp: BLOCKS[block].hp, hitProgress: 0 };
     return 'mining';
 }
 
@@ -111,30 +137,57 @@ export interface BrokenBlock {
     depth: number;
 }
 
+/** What happened during one update of the mine. */
+export interface MineStep {
+    hits: Hit[];
+    broken: BrokenBlock | null;
+    /** The miner stopped hitting: not enough energy for the next blow */
+    tired: boolean;
+}
+
+/** One blow on the block being mined. @returns The block if it broke */
+function strike(mine: Mine, stats: MinerStats, resources: Record<MinedResource, number>, step: MineStep): BrokenBlock | null {
+    const action = mine.action!;
+    if (mine.energy < stats.hitEnergy) {
+        mine.action = null;
+        step.tired = true;
+        return null;
+    }
+    mine.energy -= stats.hitEnergy;
+    const lucky = nextRandom(mine.rng) < stats.luckyHitChance;
+    const damage = stats.damage * (lucky ? 2 : 1);
+    step.hits.push({ damage, lucky });
+    action.hp -= damage;
+    if (action.hp > 0) return null;
+
+    const { x, y } = action;
+    const blockId = blockAt(mine, x, y) ?? 'empty';
+    const block = BLOCKS[blockId];
+    mine.action = null;
+    mine.rows[y]![x] = 'empty';
+    if (block.drop) resources[block.drop]++;
+    enter(mine, x, y);
+    return { block: blockId, depth: y + 1 };
+}
+
 /**
- * Mining progress, then energy regeneration, which only happens at the surface.
- * @returns The block broken during this step, if any
+ * The pickaxe hits at its pace while a block is being mined; energy regenerates only at the surface.
  */
-export function updateMine(mine: Mine, deltaTime: number, stats: MinerStats, resources: Record<MinedResource, number>): BrokenBlock | null {
-    let broken: BrokenBlock | null = null;
+export function updateMine(mine: Mine, deltaTime: number, stats: MinerStats, resources: Record<MinedResource, number>): MineStep {
+    const step: MineStep = { hits: [], broken: null, tired: false };
+    // A save from before hits had a timed action: drop it, the player walks in again.
+    if (mine.action && typeof mine.action.hp !== 'number') mine.action = null;
     if (mine.action) {
-        const { x, y } = mine.action;
-        const blockId = blockAt(mine, x, y) ?? 'empty';
-        const block = BLOCKS[blockId];
-        mine.action.progress += (deltaTime * stats.miningSpeed) / Math.max(block.mineTime, 0.001);
-        if (mine.action.progress >= 1) {
-            mine.action = null;
-            mine.energy -= block.energy;
-            mine.rows[y]![x] = 'empty';
-            if (block.drop) resources[block.drop]++;
-            enter(mine, x, y);
-            broken = { block: blockId, depth: y + 1 };
+        mine.action.hitProgress += deltaTime / Math.max(stats.hitTime, 0.01);
+        while (mine.action && mine.action.hitProgress >= 1) {
+            mine.action.hitProgress -= 1;
+            step.broken = strike(mine, stats, resources, step);
         }
     } else if (isAtSurface(mine)) {
         mine.energy += stats.energyRegen * deltaTime;
     }
     mine.energy = Math.min(Math.max(mine.energy, 0), stats.energyMax);
-    return broken;
+    return step;
 }
 
 /** Leaves the mine, back to the surface; the next expedition gets a new mine. */

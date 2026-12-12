@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
-import { BASE_MINER_STATS, createMine, exitMine, tryMove, type Mine, type MinerStats, type MoveResult } from "@/core/miner/mine";
+import { BASE_MINER_STATS, createMine, exitMine, tryMove, type Mine, type MinerStat, type MinerStats, type MoveResult } from "@/core/miner/mine";
+import { getPickaxe, type PickaxeDef } from "@/core/data/pickaxes";
 import { createDiet, dietModifiers, eat, getMeal, milestonesReached, type Diet } from "@/core/miner/food";
 import { gameBus } from "@/core/bus";
 import { computeStat, type Modifier } from "@/core/stats";
@@ -7,6 +8,8 @@ import { useResourcesStore } from "./resources";
 
 interface State {
     mine: Mine;
+    /** The pickaxe in hand; the blacksmith will forge better tiers. */
+    pickaxe: { tier: number };
     /** Meal counters last for the whole dynasty. */
     diet: Diet;
 }
@@ -15,23 +18,32 @@ export const useMinerStore = defineStore('miner', {
     state: (): State => ({
         mine: createMine(BASE_MINER_STATS.energyMax),
         diet: createDiet(),
+        pickaxe: { tier: 0 },
     }),
     getters: {
         modifiers(): Modifier[] {
             return dietModifiers(this.diet);
         },
+        pickaxeDef(): PickaxeDef {
+            return getPickaxe(this.pickaxe.tier);
+        },
         stats(): MinerStats {
             const mods = this.modifiers;
+            const stat = (id: MinerStat) => computeStat(BASE_MINER_STATS[id], id, mods);
             return {
-                energyMax: computeStat(BASE_MINER_STATS.energyMax, 'energyMax', mods),
-                energyRegen: computeStat(BASE_MINER_STATS.energyRegen, 'energyRegen', mods),
-                miningSpeed: computeStat(BASE_MINER_STATS.miningSpeed, 'miningSpeed', mods),
+                energyMax: stat('energyMax'),
+                energyRegen: stat('energyRegen'),
+                hitEnergy: stat('hitEnergy'),
+                luckyHitChance: Math.min(stat('luckyHitChance'), 1),
+                doubleLootChance: Math.min(stat('doubleLootChance'), 1),
+                damage: this.pickaxeDef.damage,
+                hitTime: this.pickaxeDef.hitTime,
             };
         },
     },
     actions: {
         move(dx: number, dy: number): MoveResult {
-            return tryMove(this.mine, dx, dy);
+            return tryMove(this.mine, dx, dy, this.stats.hitEnergy);
         },
         eat(mealId: string) {
             const meal = getMeal(mealId);

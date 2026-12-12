@@ -4,7 +4,7 @@ import { createRng } from '@/core/rng';
 
 const resources = () => ({ dirt: 0, stone: 0, ore: 0 });
 /** Fixed stats so the tests do not move with balancing. */
-const STATS = { energyMax: 20, energyRegen: 2, miningSpeed: 1 };
+const STATS = { energyMax: 20, energyRegen: 2, hitEnergy: 1, luckyHitChance: 0, doubleLootChance: 0, damage: 1, hitTime: 2 };
 
 /** A mine whose first rows are all dirt, for predictable tests. */
 function dirtMine(energy = 20): Mine {
@@ -25,7 +25,9 @@ describe('mine', () => {
         const res = resources();
         expect(tryMove(mine, 0, 1)).toBe('mining');
         expect(tryMove(mine, 1, 0)).toBe('busy');
-        updateMine(mine, 0.31, STATS, res);
+        updateMine(mine, 1.9, STATS, res);
+        expect(res.dirt).toBe(0); // the first hit lands after 2 s
+        updateMine(mine, 0.1, STATS, res);
         expect(res.dirt).toBe(1);
         expect(mine.energy).toBe(19);
         expect(mine.player).toEqual({ x: 4, y: 0 });
@@ -41,7 +43,7 @@ describe('mine', () => {
         const mine = dirtMine();
         const res = resources();
         tryMove(mine, 0, 1);
-        updateMine(mine, 1, STATS, res);
+        updateMine(mine, 2, STATS, res);
         expect(mine.player).toEqual({ x: 4, y: 0 });
         expect(tryMove(mine, 0, -1)).toBe('blocked');
         expect(mine.player).toEqual({ x: 4, y: 0 });
@@ -51,7 +53,7 @@ describe('mine', () => {
         const mine = dirtMine(10);
         const res = resources();
         tryMove(mine, 0, 1);
-        updateMine(mine, 1, STATS, res);
+        updateMine(mine, 2, STATS, res);
         updateMine(mine, 2, STATS, res);
         expect(mine.energy).toBe(9);
         const oldRows = JSON.stringify(mine.rows);

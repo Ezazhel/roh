@@ -12,7 +12,9 @@ export const minerSystem: GameSystem = {
         if (!useDynastyStore().isUnlocked('miner')) return;
         const miner = useMinerStore();
         digest(miner.diet, deltaTime);
-        const broken = updateMine(miner.mine, deltaTime, miner.stats, useResourcesStore());
-        if (broken) gameBus.emit('blockMined', broken);
+        const step = updateMine(miner.mine, deltaTime, miner.stats, useResourcesStore());
+        for (const hit of step.hits) gameBus.emit('pickaxeHit', hit);
+        if (step.broken) gameBus.emit('blockMined', step.broken);
+        if (step.tired) gameBus.emit('minerTired', {});
     },
 };

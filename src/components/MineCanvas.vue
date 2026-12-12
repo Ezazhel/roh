@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { gameBus } from '@/core/bus';
+import { useFormat } from '@/composables/useFormat';
+import FloatingText from './FloatingText.vue';
 import { BLOCKS } from '@/core/data/blocks';
 import { blockAt, isAtSurface, SURFACE_Y, type MoveResult } from '@/core/miner/mine';
 import ProgressBar from './ProgressBar.vue';
@@ -14,11 +17,30 @@ const miner = useMinerStore();
 const canvas = ref<HTMLCanvasElement | null>(null);
 const message = ref('');
 
+const format = useFormat();
 const minedBlocks = [BLOCKS.dirt, BLOCKS.rock, BLOCKS.hardRock];
-const cheapestBlock = Math.min(...minedBlocks.map((block) => block.energy));
 const underground = computed(() => !isAtSurface(miner.mine));
-/** Underground without the energy for any block: the only way on is out. */
-const exhausted = computed(() => underground.value && !miner.mine.action && miner.mine.energy < cheapestBlock);
+/** Underground without the energy for one more hit: the only way on is out. */
+const exhausted = computed(() => underground.value && !miner.mine.action && miner.mine.energy < miner.stats.hitEnergy);
+/** The first mine row drawn at the top of the canvas. */
+const topRow = computed(() => Math.max(SURFACE_Y, miner.mine.player.y - ROWS_ABOVE));
+
+/** Texts rising over a cell of the mine (lucky hits). Display only. */
+interface CellText { id: number, text: string, x: number, y: number }
+const cellTexts = reactive<CellText[]>([]);
+let nextTextId = 0;
+const stopHits = gameBus.on('pickaxeHit', (hit) => {
+    const action = miner.mine.action;
+    if (!hit.lucky) return;
+    // The block may have broken on this hit: the miner now stands where it was.
+    const { x, y } = action ?? miner.mine.player;
+    cellTexts.push({ id: nextTextId++, text: 'Coup chanceux !', x, y });
+});
+const stopTired = gameBus.on('minerTired', () => (message.value = "Plus assez d'énergie pour frapper"));
+function removeText(id: number) {
+    const index = cellTexts.findIndex((text) => text.id === id);
+    if (index >= 0) cellTexts.splice(index, 1);
+}
 
 function leave() {
     miner.exitMine();
@@ -71,11 +93,18 @@ function draw() {
     }
 
     if (mine.action) {
-        const row = mine.action.y - topRow;
+        const { x, y, hp, hitProgress } = mine.action;
+        const row = y - topRow;
+        const maxHp = BLOCKS[blockAt(mine, x, y) ?? 'empty'].hp || 1;
         context.fillStyle = 'rgba(255, 255, 255, 0.35)';
-        context.fillRect(mine.action.x * CELL, row * CELL, CELL, CELL);
+        context.fillRect(x * CELL, row * CELL, CELL, CELL);
+        // Hp left (red) and the swing toward the next hit (amber).
+        context.fillStyle = 'rgba(0, 0, 0, 0.5)';
+        context.fillRect(x * CELL + 4, row * CELL + 4, CELL - 8, 5);
+        context.fillStyle = '#ef4444';
+        context.fillRect(x * CELL + 4, row * CELL + 4, (CELL - 8) * Math.max(hp, 0) / maxHp, 5);
         context.fillStyle = '#f59e0b';
-        context.fillRect(mine.action.x * CELL + 4, row * CELL + CELL - 8, (CELL - 8) * mine.action.progress, 4);
+        context.fillRect(x * CELL + 4, row * CELL + CELL - 8, (CELL - 8) * Math.min(hitProgress, 1), 4);
     }
 
     const playerRow = mine.player.y - topRow;
@@ -104,6 +133,8 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+    stopHits();
+    stopTired();
     window.removeEventListener('keydown', onKeyDown);
     if (frameId !== null) cancelAnimationFrame(frameId);
 });
@@ -111,8 +142,14 @@ onUnmounted(() => {
 
 <template>
     <div class="flex flex-col items-center gap-2 py-4">
-        <canvas ref="canvas" class="border border-gray-900 rounded-sm"
-            :style="{ width: `${miner.mine.width * CELL}px`, height: `${VIEW_ROWS * CELL}px` }" />
+        <div class="relative">
+            <canvas ref="canvas" class="block border border-gray-900 rounded-sm"
+                :style="{ width: `${miner.mine.width * CELL}px`, height: `${VIEW_ROWS * CELL}px` }" />
+            <div v-for="text in cellTexts" :key="text.id" class="absolute pointer-events-none"
+                :style="{ left: `${text.x * CELL}px`, top: `${(text.y - topRow) * CELL}px`, width: `${CELL}px`, height: `${CELL}px` }">
+                <FloatingText :text="text.text" variant="perfect" :top="-10" @done="removeText(text.id)" />
+            </div>
+        </div>
         <div class="grid grid-cols-[1fr_auto] gap-2 text-sm" :style="{ width: `${miner.mine.width * CELL}px` }">
             <button v-if="exhausted" type="button"
                 class="px-3 py-2 rounded-sm font-bold bg-sky-200 border border-sky-500 hover:bg-sky-300"
@@ -136,10 +173,11 @@ onUnmounted(() => {
                 </button>
             </div>
         </div>
+        <p class="text-xs text-gray-700">⛏️ {{ miner.pickaxeDef.name }} : {{ format(miner.pickaxeDef.damage) }} dégât toutes les {{ format(miner.pickaxeDef.hitTime) }} s</p>
         <ul class="flex gap-4 text-xs text-gray-700" aria-label="Légende">
             <li v-for="block in minedBlocks" :key="block.id" class="flex items-center gap-1">
                 <span class="inline-block w-3 h-3 rounded-xs border border-black/25" :style="{ background: block.color }" />
-                {{ block.name }} : {{ block.energy }} énergie
+                {{ block.name }} : {{ block.hp }} PV
             </li>
         </ul>
         <p class="text-xs text-gray-500">Flèches ou QSD : gauche, droite, creuser vers le bas</p>

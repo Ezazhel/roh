@@ -1,5 +1,5 @@
 import type { HarvestResult } from "./peasant/farm";
-import type { BrokenBlock } from "./miner/mine";
+import type { BrokenBlock, Hit } from "./miner/mine";
 
 export type EquipmentId = 'wateringCan';
 
@@ -9,6 +9,9 @@ export interface GameEvents {
     equipmentObtained: { id: EquipmentId };
     cropHarvested: HarvestResult;
     blockMined: BrokenBlock;
+    pickaxeHit: Hit;
+    /** The miner stopped: not enough energy for the next hit */
+    minerTired: Record<string, never>;
     seedDiscovered: { seedId: string };
     /** A bonus threshold reached: a meal milestone, a seed mastery milestone… */
     milestoneReached: { title: string, description: string };

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getSeed, PLANT_COST } from '@/core/data/seeds';
 import { backfillPlanted, createFarm, farmModifiers, grow, harvest, masteryLevel, plant, discoverSeed, rollSeedDiscovery } from '@/core/peasant/farm';
-import { createRng } from '@/core/rng';
 import { addExp, goldenSeedChance, growthTime, harvestYield } from '@/core/peasant/mastery';
 import { createRng } from '@/core/rng';
 import { computeStat } from '@/core/stats';
