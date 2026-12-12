@@ -7,6 +7,7 @@ import { usePeasantStore } from "@/stores/peasant";
 import { useResourcesStore } from "@/stores/resources";
 import { useSettingsStore } from "@/stores/settings";
 import { NOTATIONS } from "@/utils/format";
+import { repairMine } from "@/core/miner/mine";
 
 const SAVE_KEY = 'legacies-save';
 const SETTINGS_KEY = 'legacies-settings';
@@ -126,6 +127,7 @@ export function loadGame(pinia: Pinia): number {
         }
         backfillPlanted(usePeasantStore(pinia).farm);
         repairSoil(usePeasantStore(pinia).farm.soil);
+        repairMine(useMinerStore(pinia).mine);
         return Math.max(0, (Date.now() - file.savedAt) / 1000);
     } catch (error) {
         console.error('Could not load the save, starting a new game.', error);

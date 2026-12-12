@@ -61,6 +61,11 @@ function importFromCode() {
             <p class="text-xs text-gray-600">Les nombres s'écrivent en entier jusqu'à 100 000, puis avec la notation choisie.</p>
         </div>
 
+        <label class="flex items-center gap-2">
+            <input v-model="settings.showExpeditionRecap" type="checkbox" class="w-4 h-4" />
+            Afficher le bilan à la sortie de la mine
+        </label>
+
         <section class="flex flex-col gap-2" aria-labelledby="save-title">
             <h3 id="save-title" class="font-bold">Sauvegarde</h3>
             <p class="text-xs text-gray-600">Le jeu se sauvegarde aussi tout seul toutes les 10 secondes.</p>

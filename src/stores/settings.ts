@@ -5,5 +5,7 @@ import { DEFAULT_NOTATION, type Notation } from "@/utils/format";
 export const useSettingsStore = defineStore('settings', {
     state: () => ({
         notation: DEFAULT_NOTATION as Notation,
+        /** Show the expedition recap when the miner comes out */
+        showExpeditionRecap: true,
     }),
 });

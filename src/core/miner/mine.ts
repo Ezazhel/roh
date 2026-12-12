@@ -2,7 +2,7 @@ import { BLOCK_WEIGHTS, BLOCKS, type BlockId, type MinedResource } from "@/core/
 import { randomInt, weightedPick } from "@/core/random";
 import { createRng, nextRandom, type Rng } from "@/core/rng";
 
-export const MINE_WIDTH = 9;
+export const MINE_WIDTH = 7;
 /** The surface row, above the first underground row (y = 0). */
 export const SURFACE_Y = -1;
 /** Rows generated below the player, so the view never reaches the end. */
@@ -26,7 +26,25 @@ export interface Mine {
     energy: number;
     /** Deepest row reached in this expedition */
     deepest: number;
+    /** Deepest row ever reached, across expeditions */
+    bestDepth: number;
+    /** What this expedition gathered, for the recap */
+    expedition: ExpeditionLog;
     rng: Rng;
+}
+
+/** What an expedition gathered so far. */
+export interface ExpeditionLog {
+    broken: Partial<Record<BlockId, number>>;
+    soil: number;
+    loot: Partial<Record<MinedResource, number>>;
+}
+
+/** Shown when the miner comes out, until the player closes it. */
+export interface ExpeditionRecap extends ExpeditionLog {
+    deepest: number;
+    /** The deepest ever, beaten on this expedition */
+    newRecord: boolean;
 }
 
 export interface MinerStats {
@@ -79,7 +97,9 @@ function ensureRows(mine: Mine, upToY: number) {
 }
 
 function resetExpedition(mine: Mine) {
+    mine.width = MINE_WIDTH;
     mine.rows = [];
+    mine.expedition = { broken: {}, soil: 0, loot: {} };
     mine.player = { x: Math.floor(mine.width / 2), y: SURFACE_Y };
     mine.action = null;
     mine.deepest = 0;
@@ -87,7 +107,10 @@ function resetExpedition(mine: Mine) {
 }
 
 export function createMine(energy: number, rng: Rng = createRng()): Mine {
-    const mine: Mine = { width: MINE_WIDTH, rows: [], player: { x: 0, y: SURFACE_Y }, action: null, energy, deepest: 0, rng };
+    const mine: Mine = {
+        width: MINE_WIDTH, rows: [], player: { x: 0, y: SURFACE_Y }, action: null, energy, deepest: 0, bestDepth: 0, rng,
+        expedition: { broken: {}, soil: 0, loot: {} },
+    };
     resetExpedition(mine);
     return mine;
 }
@@ -187,6 +210,10 @@ function strike(mine: Mine, stats: MinerStats, resources: Record<MinedResource, 
     const loot = rollLoot(blockId, stats.doubleLootChance, mine.rng);
     resources.soil += loot.soil;
     if (loot.drop) resources[loot.drop.resource] += loot.drop.amount;
+    const log = mine.expedition;
+    log.broken[blockId] = (log.broken[blockId] ?? 0) + 1;
+    log.soil += loot.soil;
+    if (loot.drop) log.loot[loot.drop.resource] = (log.loot[loot.drop.resource] ?? 0) + loot.drop.amount;
     enter(mine, x, y);
     return { block: blockId, depth: y + 1, loot };
 }
@@ -211,7 +238,20 @@ export function updateMine(mine: Mine, deltaTime: number, stats: MinerStats, res
     return step;
 }
 
-/** Leaves the mine, back to the surface; the next expedition gets a new mine. */
-export function exitMine(mine: Mine) {
+/**
+ * Leaves the mine, back to the surface; the next expedition gets a new mine.
+ * @returns What the expedition gathered
+ */
+export function exitMine(mine: Mine): ExpeditionRecap {
+    const newRecord = mine.deepest > mine.bestDepth;
+    mine.bestDepth = Math.max(mine.bestDepth, mine.deepest);
+    const recap: ExpeditionRecap = { ...mine.expedition, deepest: mine.deepest, newRecord };
     resetExpedition(mine);
+    return recap;
+}
+
+/** A mine saved with another width, or before the expedition log, restarts at the surface. */
+export function repairMine(mine: Mine) {
+    mine.bestDepth ??= mine.deepest;
+    if (mine.width !== MINE_WIDTH || !mine.expedition) resetExpedition(mine);
 }

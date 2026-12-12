@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { gameBus } from '@/core/bus';
 import { useFormat } from '@/composables/useFormat';
 import FloatingText from './FloatingText.vue';
+import ExpeditionRecap from './ExpeditionRecap.vue';
 import { useItemDetailStore } from '@/stores/itemDetail';
 import { useDynastyStore } from '@/stores/dynasty';
 import { useResourcesStore } from '@/stores/resources';
@@ -14,8 +15,8 @@ import { blockAt, isAtSurface, SURFACE_Y, type MoveResult } from '@/core/miner/m
 import ProgressBar from './ProgressBar.vue';
 import { useMinerStore } from '@/stores/miner';
 
-const CELL = 40;
-const VIEW_ROWS = 12;
+const CELL = 48;
+const VIEW_ROWS = 11;
 /** Rows kept visible above the miner. */
 const ROWS_ABOVE = 4;
 
@@ -99,6 +100,7 @@ const MESSAGES: Partial<Record<MoveResult, string>> = {
 const NO_CLIMB = 'On ne remonte pas : utilise « Sortir de la mine »';
 
 function onKeyDown(event: KeyboardEvent) {
+    if (miner.recap) return; // the recap covers the mine until it is closed
     const direction = KEYS[event.key] ?? KEYS[event.key.toLowerCase()];
     if (!direction) return;
     event.preventDefault();
@@ -183,7 +185,9 @@ onUnmounted(() => {
 
 <template>
     <div class="flex flex-col items-center gap-2 py-4">
-        <div class="relative">
+        <ExpeditionRecap v-if="miner.recap" :recap="miner.recap" :style="{ width: `${miner.mine.width * CELL}px`, minHeight: `${VIEW_ROWS * CELL}px` }"
+            @close="miner.closeRecap()" />
+        <div v-show="!miner.recap" class="relative">
             <canvas ref="canvas" class="block border border-gray-900 rounded-sm"
                 :style="{ width: `${miner.mine.width * CELL}px`, height: `${VIEW_ROWS * CELL}px` }" />
             <div v-for="text in cellTexts" :key="text.id" class="absolute pointer-events-none"
@@ -235,7 +239,7 @@ onUnmounted(() => {
             @mouseenter="showPickaxe" @focus="showPickaxe" @mouseleave="itemDetail.hide()" @blur="itemDetail.hide()">
             ⛏️ {{ miner.pickaxeDef.name }}
         </button>
-        <ul class="flex gap-4 text-xs text-gray-700" aria-label="Légende">
+        <ul class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-gray-700" :style="{ width: `${miner.mine.width * CELL}px` }" aria-label="Légende">
             <li v-for="block in minedBlocks" :key="block.id" class="flex items-center gap-1">
                 <span class="inline-block w-3 h-3 rounded-xs border border-black/25" :style="{ background: block.color }" />
                 {{ block.name }} : {{ block.hp }} PV

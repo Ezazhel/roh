@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { BASE_MINER_STATS, createMine, exitMine, tryMove, type Mine, type MinerStat, type MinerStats, type MoveResult } from "@/core/miner/mine";
+import { BASE_MINER_STATS, createMine, exitMine, tryMove, type ExpeditionRecap, type Mine, type MinerStat, type MinerStats, type MoveResult } from "@/core/miner/mine";
 import { getPickaxe, type PickaxeDef } from "@/core/data/pickaxes";
 import { createDiet, dietModifiers, eat, getMeal, milestonesReached, type Diet } from "@/core/miner/food";
 import { gameBus } from "@/core/bus";
@@ -10,6 +10,7 @@ import { buyUpgrade, upgradeLevel, upgradeModifiers, type UpgradeLevels } from "
 import { computeStat, type Modifier } from "@/core/stats";
 import { useResourcesStore } from "./resources";
 import { useDynastyStore } from "./dynasty";
+import { useSettingsStore } from "./settings";
 
 interface State {
     mine: Mine;
@@ -20,6 +21,8 @@ interface State {
     revealedUpgrades: string[];
     /** Village quests for the miner */
     quests: OrderBoard;
+    /** The last expedition, shown instead of the mine until the player closes it */
+    recap: ExpeditionRecap | null;
     /** Meal counters last for the whole dynasty. */
     diet: Diet;
 }
@@ -32,6 +35,7 @@ export const useMinerStore = defineStore('miner', {
         upgrades: {},
         revealedUpgrades: [],
         quests: { rng: createRng(), orders: [], nextOrderId: 1, orderRerollIn: 0 },
+        recap: null,
     }),
     getters: {
         modifiers(): Modifier[] {
@@ -79,7 +83,11 @@ export const useMinerStore = defineStore('miner', {
             return eaten;
         },
         exitMine() {
-            exitMine(this.mine);
+            const recap = exitMine(this.mine);
+            this.recap = useSettingsStore().showExpeditionRecap ? recap : null;
+        },
+        closeRecap() {
+            this.recap = null;
         },
     },
 });

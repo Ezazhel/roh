@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockAt, createMine, exitMine, SURFACE_Y, tryMove, updateMine, type Mine } from '@/core/miner/mine';
+import { blockAt, createMine, exitMine, repairMine, SURFACE_Y, tryMove, updateMine, type Mine } from '@/core/miner/mine';
 import { createRng } from '@/core/rng';
 
 const resources = () => ({ soil: 0, stone: 0, ore: 0, copper: 0 });
@@ -30,8 +30,8 @@ describe('mine', () => {
         updateMine(mine, 0.1, STATS, res);
         expect(res.soil).toBe(1);
         expect(mine.energy).toBe(19);
-        expect(mine.player).toEqual({ x: 4, y: 0 });
-        expect(blockAt(mine, 4, 0)).toBe('empty');
+        expect(mine.player).toEqual({ x: 3, y: 0 });
+        expect(blockAt(mine, 3, 0)).toBe('empty');
     });
 
     it('refuses to mine without enough energy', () => {
@@ -44,9 +44,9 @@ describe('mine', () => {
         const res = resources();
         tryMove(mine, 0, 1);
         updateMine(mine, 2, STATS, res);
-        expect(mine.player).toEqual({ x: 4, y: 0 });
+        expect(mine.player).toEqual({ x: 3, y: 0 });
         expect(tryMove(mine, 0, -1)).toBe('blocked');
-        expect(mine.player).toEqual({ x: 4, y: 0 });
+        expect(mine.player).toEqual({ x: 3, y: 0 });
     });
 
     it('regenerates energy only at the surface, and exitMine makes a new mine', () => {
@@ -64,5 +64,30 @@ describe('mine', () => {
         expect(mine.energy).toBe(13);
         updateMine(mine, 100, STATS, res);
         expect(mine.energy).toBe(STATS.energyMax);
+    });
+});
+
+describe('expedition recap', () => {
+    it('counts blocks, soil and loot, then marks a new record', () => {
+        const mine = dirtMine();
+        const res = resources();
+        tryMove(mine, 0, 1);
+        updateMine(mine, 2, STATS, res);
+        tryMove(mine, 0, 1);
+        updateMine(mine, 2, STATS, res);
+        const recap = exitMine(mine);
+        expect(recap).toMatchObject({ broken: { dirt: 2 }, soil: 2, deepest: 2, newRecord: true });
+        expect(mine.bestDepth).toBe(2);
+        expect(mine.expedition).toEqual({ broken: {}, soil: 0, loot: {} });
+        expect(exitMine(mine).newRecord).toBe(false);
+    });
+
+    it('a mine saved 9 wide restarts 7 wide', () => {
+        const mine = dirtMine();
+        mine.width = 9;
+        repairMine(mine);
+        expect(mine.width).toBe(7);
+        expect(mine.rows[0]).toHaveLength(7);
+        expect(mine.player).toEqual({ x: 3, y: SURFACE_Y });
     });
 });
