@@ -2,7 +2,7 @@ import { getSeed, PLANT_COST, SEEDS } from "@/core/data/seeds";
 import { createRng, nextRandom, type Rng } from "@/core/rng";
 import type { Modifier } from "@/core/stats";
 import type { BlockId } from "@/core/data/blocks";
-import { upgradeModifiers, type UpgradeLevels } from "./upgrades";
+import { upgradeModifiers, type UpgradeLevels } from "@/core/upgrades";
 import { newSoil, soilGrowthTimeFactor, soilYieldBonus, wateringStats, type Soil, type WateringCan } from "./watering";
 import { WATERING_BASE } from "@/core/data/watering";
 import { eventModifiers, rollNextEventIn, type FarmEvent } from "./events";

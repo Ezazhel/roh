@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getSeed } from '@/core/data/seeds';
 import { createFarm, farmModifiers } from '@/core/peasant/farm';
 import { goldenSeedChance, growthTime, harvestYield, MIN_GROWTH_TIME } from '@/core/peasant/mastery';
-import { buyUpgrade, nextCost } from '@/core/peasant/upgrades';
+import { buyUpgrade, nextCost } from '@/core/upgrades';
 import { dryingTime, wateringStats } from '@/core/peasant/watering';
 
 const seedA = getSeed('A')!;

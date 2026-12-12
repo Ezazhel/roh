@@ -9,7 +9,8 @@ import { dryingTime } from '@/core/peasant/watering';
 import { usePeasantStore } from '@/stores/peasant';
 import { useResourcesStore } from '@/stores/resources';
 import { useDynastyStore } from '@/stores/dynasty';
-import PeasantUpgrades from './PeasantUpgrades.vue';
+import UpgradeList from './UpgradeList.vue';
+import { FARM_UPGRADES } from '@/core/data/upgrades';
 import ProgressBar from './ProgressBar.vue';
 import SettingsPanel from './SettingsPanel.vue';
 import VillageOrders from './VillageOrders.vue';
@@ -107,7 +108,8 @@ const bonuses = computed(() => farmBonusLines(modifiers.value));
         </template>
       </template>
       <template #upgrades>
-        <PeasantUpgrades />
+        <UpgradeList :upgrades="FARM_UPGRADES" :levels="peasant.farm.upgrades" :revealed="peasant.farm.revealedUpgrades"
+            @buy="peasant.buyUpgrade" />
       </template>
       <template #stats>
         <section class="rounded-sm border border-gray-900 bg-white p-2 text-sm flex flex-col gap-1" aria-labelledby="farm-bonus-title">

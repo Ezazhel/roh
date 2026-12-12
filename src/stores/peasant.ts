@@ -2,7 +2,7 @@ import { defineStore } from "pinia";
 import { getSeed } from "@/core/data/seeds";
 import { createFarm, farmModifiers, harvest, masteryLevel, plant, discoverSeed, type Farm, type HarvestResult } from "@/core/peasant/farm";
 import { obtainWateringCan, pour, refillCan, wateringStats, type WateringStats } from "@/core/peasant/watering";
-import { buyUpgrade, upgradeLevel } from "@/core/peasant/upgrades";
+import { buyUpgrade, upgradeLevel } from "@/core/upgrades";
 import { gameBus } from "@/core/bus";
 import { chaseCrow, crowOn, startEvent } from "@/core/peasant/events";
 import { claimOrder, rerollOrder } from "@/core/peasant/orders";

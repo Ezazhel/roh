@@ -1,7 +1,7 @@
 import { getUpgrade, UPGRADES, type UpgradeDef, type UpgradeRequirement } from "@/core/data/upgrades";
 import type { EquipmentId } from "@/core/bus";
 import type { Modifier } from "@/core/stats";
-import type { SeedWallet } from "./farm";
+import type { Wallet } from "@/core/data/resources";
 
 /** Upgrade levels, by upgrade id. */
 export type UpgradeLevels = Record<string, number>;
@@ -23,10 +23,12 @@ export function nextCost(levels: UpgradeLevels, id: string): number | null {
     return isMaxed(upgrade, level) ? null : upgrade.cost(level);
 }
 
-export function buyUpgrade(levels: UpgradeLevels, wallet: SeedWallet, id: string): boolean {
+/** Pays the next level in the upgrade's currency. */
+export function buyUpgrade(levels: UpgradeLevels, wallet: Partial<Wallet>, id: string): boolean {
+    const upgrade = getUpgrade(id);
     const cost = nextCost(levels, id);
-    if (cost === null || wallet.seeds < cost) return false;
-    wallet.seeds -= cost;
+    if (!upgrade || cost === null || (wallet[upgrade.currency] ?? 0) < cost) return false;
+    wallet[upgrade.currency] = (wallet[upgrade.currency] ?? 0) - cost;
     levels[id] = upgradeLevel(levels, id) + 1;
     return true;
 }

@@ -1,5 +1,5 @@
 import { gameBus, type EquipmentId } from "@/core/bus";
-import { revealUpgrades } from "@/core/peasant/upgrades";
+import { revealUpgrades } from "@/core/upgrades";
 import { usePeasantStore } from "@/stores/peasant";
 import { useMinerStore } from "@/stores/miner";
 import { rollSeedDiscovery } from "@/core/peasant/farm";

@@ -4,7 +4,7 @@ import { getSeed } from '@/core/data/seeds';
 import { getUpgrade } from '@/core/data/upgrades';
 import { createFarm, farmModifiers } from '@/core/peasant/farm';
 import { harvestYield } from '@/core/peasant/mastery';
-import { buyUpgrade, isRevealed, nextCost, revealUpgrades } from '@/core/peasant/upgrades';
+import { buyUpgrade, isRevealed, nextCost, revealUpgrades } from '@/core/upgrades';
 
 describe('bus', () => {
     it('delivers events to handlers until they are removed', () => {
