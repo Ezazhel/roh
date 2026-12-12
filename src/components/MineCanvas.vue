@@ -4,6 +4,9 @@ import { gameBus } from '@/core/bus';
 import { useFormat } from '@/composables/useFormat';
 import FloatingText from './FloatingText.vue';
 import { useItemDetailStore } from '@/stores/itemDetail';
+import { useDynastyStore } from '@/stores/dynasty';
+import { useResourcesStore } from '@/stores/resources';
+import { HAND_OVER } from '@/core/generation';
 import { formatPercent } from '@/utils/format';
 import { BLOCKS, MINED_BLOCKS } from '@/core/data/blocks';
 import { resourceName } from '@/core/data/resources';
@@ -54,6 +57,11 @@ function removeText(id: number) {
 }
 
 const itemDetail = useItemDetailStore();
+const dynasty = useDynastyStore();
+const resources = useResourcesStore();
+/** The miner's goal: copper for the forge. */
+const goal = HAND_OVER.miner!;
+const resting = computed(() => dynasty.activeJob !== 'miner');
 /** The pickaxe in the detail panel, with what the upgrades add to its hits. */
 function showPickaxe() {
     const pickaxe = miner.pickaxeDef;
@@ -183,7 +191,23 @@ onUnmounted(() => {
                 <FloatingText :text="text.text" :variant="text.variant" :top="text.top" @done="removeText(text.id)" />
             </div>
         </div>
-        <div class="grid grid-cols-[1fr_auto] gap-2 text-sm" :style="{ width: `${miner.mine.width * CELL}px` }">
+        <p v-if="resting" class="text-sm text-gray-600" :style="{ width: `${miner.mine.width * CELL}px` }">
+            <b>Mine au repos</b> : le mineur a passé la main, elle ne produit plus rien.
+        </p>
+        <div v-else class="rounded-sm border border-gray-900 bg-white p-2 flex flex-col gap-1 text-sm" :style="{ width: `${miner.mine.width * CELL}px` }">
+            <div class="flex justify-between items-baseline">
+                <b>🎯 Objectif : {{ format(goal.amount) }} {{ resourceName(goal.resource, goal.amount) }}</b>
+                <span class="text-xs tabular-nums">{{ format(Math.min(resources[goal.resource], goal.amount)) }} / {{ format(goal.amount) }}</span>
+            </div>
+            <ProgressBar :progress="Math.min(resources[goal.resource] / goal.amount, 1)" />
+            <span class="text-xs text-gray-600">Les filons de cuivre commencent à la profondeur 8. Avec le cuivre, ton enfant deviendra forgeron.</span>
+            <button v-if="dynasty.canAdvance" type="button"
+                class="mt-1 px-3 py-2 rounded-sm font-bold bg-amber-300 border border-amber-500"
+                @click="dynasty.advanceGeneration()">
+                Passer la main
+            </button>
+        </div>
+        <div v-if="!resting" class="grid grid-cols-[1fr_auto] gap-2 text-sm" :style="{ width: `${miner.mine.width * CELL}px` }">
             <button v-if="exhausted" type="button"
                 class="px-3 py-2 rounded-sm font-bold bg-sky-200 border border-sky-500 hover:bg-sky-300"
                 @click="leave">

@@ -10,7 +10,8 @@ import { updateOrders } from "@/core/orders";
 export const minerSystem: GameSystem = {
     id: 'miner',
     update: (deltaTime) => {
-        if (!useDynastyStore().isUnlocked('miner')) return;
+        // A resting mine (the blacksmith took over) does nothing, like a resting farm.
+        if (useDynastyStore().activeJob !== 'miner') return;
         const miner = useMinerStore();
         digest(miner.diet, deltaTime);
         updateOrders(miner.quests, deltaTime);

@@ -20,3 +20,19 @@ describe('generation', () => {
         expect(advanceGeneration(dynasty, { seeds: 1000 }, farm)).toBe(false);
     });
 });
+
+describe('miner hand-over', () => {
+    it('needs 5 copper, then the blacksmith takes over and everything is kept', () => {
+        const dynasty = createDynasty();
+        dynasty.path.push('miner');
+        const farm = createFarm(2);
+        const wallet = { seeds: 50, copper: 4, soil: 30 };
+        expect(advanceGeneration(dynasty, wallet, farm)).toBe(false);
+        wallet.copper = 5;
+        expect(advanceGeneration(dynasty, wallet, farm)).toBe(true);
+        expect(dynasty.path).toEqual(['peasant', 'miner', 'blacksmith']);
+        expect(wallet).toEqual({ seeds: 50, copper: 5, soil: 30 });
+        // The blacksmith has no goal yet.
+        expect(advanceGeneration(dynasty, { copper: 100 }, farm)).toBe(false);
+    });
+});

@@ -9,6 +9,7 @@ import { createRng } from "@/core/rng";
 import { buyUpgrade, upgradeLevel, upgradeModifiers, type UpgradeLevels } from "@/core/upgrades";
 import { computeStat, type Modifier } from "@/core/stats";
 import { useResourcesStore } from "./resources";
+import { useDynastyStore } from "./dynasty";
 
 interface State {
     mine: Mine;
@@ -55,6 +56,7 @@ export const useMinerStore = defineStore('miner', {
     },
     actions: {
         move(dx: number, dy: number): MoveResult {
+            if (useDynastyStore().activeJob !== 'miner') return 'blocked'; // a resting mine
             return tryMove(this.mine, dx, dy, this.stats.hitEnergy);
         },
         claimQuest(id: number) {
